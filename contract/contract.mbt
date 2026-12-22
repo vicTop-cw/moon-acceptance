@@ -28,37 +28,42 @@ pub(all) enum ParseOutcome {
 
 ///|
 /// 判据种类名 → 枚举。未知名即报错（不做静默降级）。
+/// 常用别名归一（DSL 易用性）：cmd→command、exists→command-exists、
+/// http-status→http、metric-value→metric、content→file-content、jsonpath→json-path。
 pub fn parse_kind(name : String) -> Result[@core.CriterionKind, String] {
   match name {
-    "command" => Ok(@core.CriterionKind::Command)
+    "command" | "cmd" => Ok(@core.CriterionKind::Command)
     "file" => Ok(@core.CriterionKind::File)
-    "http" => Ok(@core.CriterionKind::Http)
-    "metric" => Ok(@core.CriterionKind::Metric)
-    "file-content" => Ok(@core.CriterionKind::FileContent)
-    "command-exists" => Ok(@core.CriterionKind::CommandExists)
-    "json-path" => Ok(@core.CriterionKind::JsonPath)
+    "http" | "http-status" => Ok(@core.CriterionKind::Http)
+    "metric" | "metric-value" => Ok(@core.CriterionKind::Metric)
+    "file-content" | "content" => Ok(@core.CriterionKind::FileContent)
+    "command-exists" | "exists" => Ok(@core.CriterionKind::CommandExists)
+    "json-path" | "jsonpath" => Ok(@core.CriterionKind::JsonPath)
     _ => Err("未知判据种类：" + name)
   }
 }
 
 ///|
 /// 严重级别名 → 枚举。未知名即报错。
+/// 常用别名归一：critical/block→blocker、warn/warning/must→major、
+/// nit/trivial/info→minor。
 pub fn parse_severity(name : String) -> Result[@core.Severity, String] {
   match name {
-    "blocker" => Ok(@core.Severity::Blocker)
-    "major" => Ok(@core.Severity::Major)
-    "minor" => Ok(@core.Severity::Minor)
+    "blocker" | "critical" | "block" => Ok(@core.Severity::Blocker)
+    "major" | "warn" | "warning" | "must" => Ok(@core.Severity::Major)
+    "minor" | "nit" | "trivial" | "info" => Ok(@core.Severity::Minor)
     _ => Err("未知严重级别：" + name)
   }
 }
 
 ///|
 /// 比较方向名 → 枚举。未知名即报错。
+/// 常用别名归一：ge/>=→gte、le/<=→lte、equal/==→eq。
 pub fn parse_compare(name : String) -> Result[@core.CompareOp, String] {
   match name {
-    "gte" => Ok(@core.CompareOp::Gte)
-    "lte" => Ok(@core.CompareOp::Lte)
-    "eq" => Ok(@core.CompareOp::Eq)
+    "gte" | "ge" | ">=" => Ok(@core.CompareOp::Gte)
+    "lte" | "le" | "<=" => Ok(@core.CompareOp::Lte)
+    "eq" | "equal" | "==" => Ok(@core.CompareOp::Eq)
     _ => Err("未知比较方向：" + name)
   }
 }

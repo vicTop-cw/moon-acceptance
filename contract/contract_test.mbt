@@ -801,3 +801,86 @@ test "parse_fail_empty_id_has_line" {
     @contract.ParseOutcome::Ok(_) => fail("空 id 不应解析成功")
   }
 }
+
+///|
+/// DSL 别名归一化：parse_kind 常用别名（cmd/exists/http-status 等）解析到同枚举。
+test "parse_kind_aliases_normalize" {
+  match @contract.parse_kind("cmd") {
+    Ok(k) => assert_eq(k, @core.CriterionKind::Command)
+    Err(m) => abort("cmd: " + m)
+  }
+  match @contract.parse_kind("exists") {
+    Ok(k) => assert_eq(k, @core.CriterionKind::CommandExists)
+    Err(m) => abort("exists: " + m)
+  }
+  match @contract.parse_kind("http-status") {
+    Ok(k) => assert_eq(k, @core.CriterionKind::Http)
+    Err(m) => abort("http-status: " + m)
+  }
+  match @contract.parse_kind("jsonpath") {
+    Ok(k) => assert_eq(k, @core.CriterionKind::JsonPath)
+    Err(m) => abort("jsonpath: " + m)
+  }
+  // 主名仍解析（回归）
+  match @contract.parse_kind("command") {
+    Ok(k) => assert_eq(k, @core.CriterionKind::Command)
+    Err(m) => abort("command: " + m)
+  }
+  // 未知名仍报错（不静默降级）
+  match @contract.parse_kind("bogus") {
+    Ok(_) => fail("bogus 不应解析成功")
+    Err(_) => ()
+  }
+}
+
+///|
+/// DSL 别名归一化：parse_severity 常用别名（critical/warn/nit 等）解析到同枚举。
+test "parse_severity_aliases_normalize" {
+  match @contract.parse_severity("critical") {
+    Ok(s) => assert_eq(s, @core.Severity::Blocker)
+    Err(m) => abort("critical: " + m)
+  }
+  match @contract.parse_severity("warn") {
+    Ok(s) => assert_eq(s, @core.Severity::Major)
+    Err(m) => abort("warn: " + m)
+  }
+  match @contract.parse_severity("nit") {
+    Ok(s) => assert_eq(s, @core.Severity::Minor)
+    Err(m) => abort("nit: " + m)
+  }
+  // 主名仍解析（回归）
+  match @contract.parse_severity("blocker") {
+    Ok(s) => assert_eq(s, @core.Severity::Blocker)
+    Err(m) => abort("blocker: " + m)
+  }
+  match @contract.parse_severity("bogus") {
+    Ok(_) => fail("bogus 不应解析成功")
+    Err(_) => ()
+  }
+}
+
+///|
+/// DSL 别名归一化：parse_compare 常用别名（ge/<=/equal 等）解析到同枚举。
+test "parse_compare_aliases_normalize" {
+  match @contract.parse_compare("ge") {
+    Ok(o) => assert_eq(o, @core.CompareOp::Gte)
+    Err(m) => abort("ge: " + m)
+  }
+  match @contract.parse_compare("<=") {
+    Ok(o) => assert_eq(o, @core.CompareOp::Lte)
+    Err(m) => abort("<=: " + m)
+  }
+  match @contract.parse_compare("equal") {
+    Ok(o) => assert_eq(o, @core.CompareOp::Eq)
+    Err(m) => abort("equal: " + m)
+  }
+  // 主名仍解析（回归）
+  match @contract.parse_compare("gte") {
+    Ok(o) => assert_eq(o, @core.CompareOp::Gte)
+    Err(m) => abort("gte: " + m)
+  }
+  match @contract.parse_compare("bogus") {
+    Ok(_) => fail("bogus 不应解析成功")
+    Err(_) => ()
+  }
+}
