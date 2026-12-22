@@ -140,13 +140,62 @@ pub fn parse_args(args : Array[String]) -> Result[Command, String] {
 ///|
 /// 覆盖率的展示文本。
 pub fn format_coverage(result : @core.RunResult) -> String {
-  "覆盖率：判定 " +
-  result.coverage.judged.to_string() +
-  " / 总数 " +
-  result.coverage.total.to_string() +
-  "｜豁免 " +
-  result.coverage.waived.to_string() +
-  "\n"
+  let base = "覆盖率：判定 " +
+    result.coverage.judged.to_string() +
+    " / 总数 " +
+    result.coverage.total.to_string() +
+    "｜豁免 " +
+    result.coverage.waived.to_string()
+  // P2：覆盖矩阵——只列非零判据种类（人读摘要；明细走 report 层 JSON kind_counts）
+  let matrix = kind_count_summary(result.coverage.kind_counts)
+  if matrix == "" {
+    base + "\n"
+  } else {
+    base + "｜判据种类 " + matrix + "\n"
+  }
+}
+
+///|
+/// coverage.kind_counts → `"command×2 file×1"` 摘要串（只列非零项；全零返回空串）。
+/// 索引顺序同 core.kind_index（Command=0 / File=1 / Http=2 / Metric=3 /
+/// FileContent=4 / CommandExists=5 / JsonPath=6）。
+fn kind_count_summary(kind_counts : Array[Int32]) -> String {
+  let parts : Array[String] = []
+  let mut i : Int32 = 0
+  while i < kind_counts.length() {
+    if kind_counts[i] > 0 {
+      let name = match i {
+        0 => "command"
+        1 => "file"
+        2 => "http"
+        3 => "metric"
+        4 => "file-content"
+        5 => "command-exists"
+        6 => "json-path"
+        _ => ""
+      }
+      if name != "" {
+        parts.push(name + "×" + kind_counts[i].to_string())
+      }
+    }
+    i = i + 1
+  }
+  join_str(parts, " ")
+}
+
+///|
+/// 字符串数组连接（cli 内联，不依赖 report 层）。
+fn join_str(items : Array[String], sep : String) -> String {
+  let mut out = ""
+  let mut i : Int32 = 0
+  while i < items.length() {
+    if i > 0 {
+      out = out + sep
+    }
+    out = out + items[i]
+    i = i + 1
+  }
+  out
 }
 
 ///|
@@ -202,6 +251,12 @@ pub fn format_explain(
         @core.VerdictStatus::Skip => "skip"
         @core.VerdictStatus::Waived => "waived"
       }
+      let waived_note = if v.status == @core.VerdictStatus::Waived &&
+        v.waived_at != "" {
+        "｜豁免至=" + v.waived_at
+      } else {
+        ""
+      }
       return Ok(
         "验收项 " +
         id +
@@ -211,6 +266,7 @@ pub fn format_explain(
         v.reason +
         "｜证据=" +
         (if v.evidence_id == "" { "-" } else { v.evidence_id }) +
+        waived_note +
         "\n",
       )
     }

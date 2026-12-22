@@ -585,3 +585,60 @@ test "append_line_keeps_one_record_per_line" {
     _ => ()
   }
 }
+
+///|
+/// P2 字段渲染：format_explain 对 Waived 项携带「豁免至=」（waived_at 人读面）。
+test "format_explain_waived_carries_waived_at" {
+  match format_explain(sample_result(), "c2") {
+    Ok(text) => {
+      assert_true(text.contains("结论=waived"))
+      assert_true(text.contains("豁免至=2027-01-01"))
+    }
+    Err(m) => abort("explain c2: " + m)
+  }
+}
+
+///|
+/// P2 字段渲染：format_explain 对 Pass 项**不**携带豁免至（waived_at 空串不渲染）。
+test "format_explain_pass_omits_waived_at" {
+  match format_explain(sample_result(), "c1") {
+    Ok(text) => {
+      assert_true(text.contains("结论=pass"))
+      assert_true(!text.contains("豁免至"))
+    }
+    Err(m) => abort("explain c1: " + m)
+  }
+}
+
+///|
+/// P2 字段渲染：format_coverage 对非零 kind_counts 追加「判据种类」摘要；
+/// 全零（sample_result）不追加（避免噪音）。
+test "format_coverage_kind_counts_summary" {
+  // sample_result 的 kind_counts 全零 ⇒ 不追加判据种类
+  let zero = format_coverage(sample_result())
+  assert_true(!zero.contains("判据种类"))
+  // 构造非零 kind_counts（command×2 file×1）⇒ 追加摘要
+  let nz = @core.RunResult::{
+    contract_name: "kc",
+    verdicts: [],
+    summary: @core.Summary::{
+      passed: 0,
+      failed: 0,
+      skipped: 0,
+      waived: 0,
+      has_blocker: false,
+    },
+    coverage: @core.Coverage::{
+      total: 3,
+      judged: 3,
+      waived: 0,
+      kind_counts: [2, 1, 0, 0, 0, 0, 0],
+    },
+  }
+  let text = format_coverage(nz)
+  assert_true(text.contains("判据种类"))
+  assert_true(text.contains("command×2"))
+  assert_true(text.contains("file×1"))
+  // 零计数不出现（http 为 0）
+  assert_true(!text.contains("http×"))
+}
