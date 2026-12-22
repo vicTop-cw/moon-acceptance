@@ -759,3 +759,47 @@ test "http_fail_on_empty_body_with_expected_field" {
   assert_false(r.ok)
   assert_true(r.reason.contains("响应体不含期望字段"))
 }
+
+///|
+/// 边界（exec 补强）：metric 空 path ⇒ fail，reason 点名「未给出取值来源 path」。
+test "metric_fail_on_empty_path" {
+  let io = fake_io()
+  let base = @core.empty_spec(@core.CriterionKind::Metric)
+  let spec = @core.CriterionSpec::{
+    ..base,
+    metric: "cov",
+    path: "",
+    compare: @core.CompareOp::Gte,
+    threshold: 1.0,
+  }
+  let r = @exec.invoke(@exec.MetricExecutor::new(to_io(io)), spec)
+  assert_false(r.ok)
+  assert_eq(r.observed, "source-empty")
+  assert_true(r.reason.contains("未给出取值来源"))
+}
+
+///|
+/// 边界（exec 补强）：metric 来源文件存在但**无数值** ⇒ fail，observed=no-number。
+test "metric_fail_on_no_number_in_source" {
+  let io = FakeIo::{ ..fake_io(), files: { "cov.txt": "not a number at all" }, }
+  let r = @exec.invoke(
+    @exec.MetricExecutor::new(to_io(io)),
+    metric_spec("cov.txt", @core.CompareOp::Gte, 80.0),
+  )
+  assert_false(r.ok)
+  assert_eq(r.observed, "no-number")
+  assert_true(r.reason.contains("未找到数值"))
+}
+
+///|
+/// 边界（exec 补强）：metric 来源文件**恰为阈值**（Eq 容差边界）⇒ pass（容差内相等）。
+test "metric_eq_at_threshold_boundary_passes" {
+  let io = FakeIo::{ ..fake_io(), files: { "cov.txt": "80.0" }, }
+  let r = @exec.invoke(
+    @exec.MetricExecutor::new(to_io(io)),
+    metric_spec("cov.txt", @core.CompareOp::Eq, 80.0),
+  )
+  assert_true(r.ok)
+  // MoonBit 的 80.0.to_string() 渲染为 "80"（整值无小数位）——断言用渲染实际值
+  assert_eq(r.observed, "cov=80")
+}
