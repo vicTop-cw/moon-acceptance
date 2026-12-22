@@ -510,6 +510,23 @@ fn collect_waivers(contract : @core.Contract) -> Map[String, Bool] {
 }
 
 ///|
+/// P5-5：契约里最晚的豁免到期日（`expires` 最大值，ISO-8601 字典序即时间序）。
+///
+/// 非时钟纪律（与 `waived_at`/`stale_ids` 同）：CLI 不读系统时钟，参考时刻
+/// 取契约自身的 `expires` 最大值——证据比最晚豁免到期日还旧 ⇒ 可能过期，
+/// 供人读摘要点名（`stale_ids` 的 CLI 接入点）。无豁免（全空 expires）
+/// 返回空串 ⇒ 调用方跳过时效摘要（无参考时刻不臆造）。
+fn collect_max_expires(contract : @core.Contract) -> String {
+  let mut max_exp = ""
+  for c in contract.criteria {
+    if c.expires != "" && c.expires > max_exp {
+      max_exp = c.expires
+    }
+  }
+  max_exp
+}
+
+///|
 /// 契约里登记了显式跳过（`skip: true`）的验收项 id 集合。
 ///
 /// 跳过项**不执行**（见 `@exec.run_all_skipping`），因此也没有证据；
@@ -799,6 +816,24 @@ fn dispatch(command : Command, args : Array[String]) -> Int32 {
         "｜豁免 " +
         result.coverage.waived.to_string(),
       )
+      // P5-5：证据时效摘要——非时钟，参考时刻取契约最晚豁免到期日（max_expires）。
+      // 无豁免（max_expires 空）⇒ 跳过（无参考时刻不臆造）；有过期证据 ⇒ 点名。
+      let max_exp = collect_max_expires(contract)
+      if max_exp != "" {
+        let stale = store.stale_ids(max_exp)
+        if stale.length() > 0 {
+          emit_human(
+            machine,
+            "证据时效：≤" +
+            max_exp +
+            " 有 " +
+            stale.length().to_string() +
+            " 条可能过期（" +
+            join_str(stale, ",") +
+            "）——供人工复核",
+          )
+        }
+      }
       // Markdown 报告正文已经带「## 覆盖率」表（与 format_coverage_report 同形状），
       // 人读格式不再重复输出；机器格式把覆盖率明细作为诊断信息走 stderr。
       if machine {
