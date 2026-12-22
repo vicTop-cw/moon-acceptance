@@ -420,3 +420,97 @@ test "junit_testsuite_carries_skipped_count" {
   }
   assert_eq(suite_skipped, 1)
 }
+
+///|
+/// P1：omega 语料与 fist-mbt SpecRecord.content 的兼容形态——
+/// 整份语料是单行合法 JSON（可作 content 直接入 SpecRecord），
+/// 且 assertion 的 trace 三键齐全（契约名/验收项 id/证据 id）。
+test "omega_json_is_single_line_json_for_spec_content" {
+  let contract = @core.Contract::{
+    name: "p1-demo",
+    criteria: [
+      @core.Criterion::{
+        id: "c1",
+        desc: "P1 对表项",
+        severity: @core.Severity::Blocker,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "",
+        expires: "",
+        waiver_reason: "",
+        skip: false,
+      },
+    ],
+  }
+  let result = @core.RunResult::{
+    contract_name: "p1-demo",
+    verdicts: [
+      @core.Verdict::{
+        id: "c1",
+        severity: @core.Severity::Blocker,
+        status: @core.VerdictStatus::Pass,
+        reason: "判据满足且有证据",
+        evidence_id: "c1@exit=0",
+      },
+    ],
+    summary: @core.Summary::{
+      passed: 1,
+      failed: 0,
+      skipped: 0,
+      waived: 0,
+      has_blocker: false,
+    },
+    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+  }
+  let text = @report.to_omega_json(result, contract, "p1-demo.yaml")
+  // 单行：无内嵌换行（SpecRecord.content 单行形态约束）
+  assert_true(!text.contains("\n"))
+  // trace 三键齐全
+  assert_true(text.contains("\"trace\":{\"contract\":\"p1-demo\""))
+  assert_true(text.contains("\"criterion_id\":\"c1\""))
+  assert_true(text.contains("\"evidence_id\":\"c1@exit=0\""))
+}
+
+///|
+/// P1：waived assertion 在语料中携带 reason（禁止隐式跳过——
+/// 与 fist-mbt omega「只写不删」语义对齐）。
+test "omega_json_waived_carries_reason_for_fist_compat" {
+  let contract = @core.Contract::{
+    name: "p1-waive",
+    criteria: [
+      @core.Criterion::{
+        id: "w1",
+        desc: "豁免项",
+        severity: @core.Severity::Major,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "alice",
+        expires: "2027-01-01",
+        waiver_reason: "native 后端待支持",
+        skip: false,
+      },
+    ],
+  }
+  let result = @core.RunResult::{
+    contract_name: "p1-waive",
+    verdicts: [
+      @core.Verdict::{
+        id: "w1",
+        severity: @core.Severity::Major,
+        status: @core.VerdictStatus::Waived,
+        reason: "native 后端待支持",
+        evidence_id: "",
+      },
+    ],
+    summary: @core.Summary::{
+      passed: 0,
+      failed: 0,
+      skipped: 0,
+      waived: 1,
+      has_blocker: false,
+    },
+    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 1, },
+  }
+  let text = @report.to_omega_json(result, contract, "p1-waive.yaml")
+  assert_true(text.contains("\"status\":\"waived\""))
+  assert_true(text.contains("\"reason\":\"native 后端待支持\""))
+  assert_true(text.contains("\"waived\":1"))
+}

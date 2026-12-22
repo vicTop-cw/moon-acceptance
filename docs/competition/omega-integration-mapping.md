@@ -55,11 +55,11 @@ fist-mbt 任务（MoonBit 仓）                    moon-acceptance 契约（本
 
 ## 3. 落地排期
 
-| 步骤 | 内容 | 归属 |
-| --- | --- | --- |
-| 1 | Omega json 语料 schema 草案（引用本草案映射表） | fist-mbt 主仓 |
-| 2 | omega_verify 读入 moon-acceptance 证据记录的导入路径 | fist-mbt 主仓 |
-| 3 | 本仓 CLI 增 `--emit-omega` 输出 Omega json 语料形态 | moon-acceptance |
+| 步骤 | 内容 | 归属 | 状态 |
+| --- | --- | --- | --- |
+| 1 | Omega json 语料 schema 草案（引用本草案映射表） | fist-mbt 主仓 | **方案已定（§3.2）**，待主仓落地 |
+| 2 | omega_verify 读入 moon-acceptance 证据记录的导入路径 | fist-mbt 主仓 | **方案已定（§3.3）**，待主仓落地 |
+| 3 | 本仓 CLI 增 `--emit-omega` 输出 Omega json 语料形态 | moon-acceptance | **已完成（§3.1）+ P1 验证测试 2 例** |
 
 ### 3.1 步骤 3 落地说明（本仓已完成）
 
@@ -71,3 +71,33 @@ fist-mbt 任务（MoonBit 仓）                    moon-acceptance 契约（本
 
 与 §2.3 三条语义约束的对应：① 由 `trace` 保证可追溯；② 追加写保证只增不改；
 ③ `status=waived` 的 assertion 携带 `reason`，不出现隐式跳过。
+
+### 3.2 步骤 1 方案：fist-mbt 侧 omega 语料 schema（待主仓落地）
+
+**字段对表实测结论（2026-12-22）**：fist-mbt 的 `SpecRecord`（src/store/store_specs.mbt）
+字段为 `id / task_id / spec_type / content / status / created_at / updated_at`——
+`content` 是**自由文本**（omega_spec_create 把 author 前缀 + content 拼接后存入），
+**不是结构化 assertion 列表**。因此 omega 语料导入主仓有两条路：
+
+- **路 A（推荐，零主仓结构改动）**：把本仓整份 `omega-corpus/v0.1` 语料（单行 JSON）
+  作为 `content` 存入 SpecRecord——`omega_spec_create(task_id, author, content=<语料行>)`
+  即可，语料的可解析性由本仓 `trace` 三键与单行 JSON 约束保证（P1 验证测试已锁）。
+- **路 B（主仓结构化）**：主仓新增 `SpecRecord.content` 的 JSON 解析路径，把
+  `assertions[]` 提为结构化字段——改动面大，且与「content 自由文本」现状冲突，不推荐。
+
+主仓落地时的最小动作（路 A）：在 omega 语料导入入口调
+`omega_spec_create` 并把本仓语料行作为 `content` 传入——**无需改 SpecRecord 结构**。
+
+### 3.3 步骤 2 方案：omega_verify 读入证据记录（待主仓落地）
+
+`omega_verify` 当前判 spec 满足性；读入本仓证据记录的导入路径建议：
+
+- 本仓 `to_omega_json` 产出的语料行经路 A 存入 SpecRecord 后，`omega_verify`
+  解析 `content` 的 `assertions[].status`：`pass` 计满足、`fail` 计不满足、
+  `waived` 带 `reason` 留痕（与 §2.3 ③ 一致）、`skip` 不计入判定。
+- 覆盖率口径同源：`summary.passed / coverage.total` 即 omega_verify 的满足率。
+
+**本仓侧已保证的兼容约束**（P1 验证测试锁定，report_test.mbt）：
+- 语料是**单行合法 JSON**（可作 content 直接入 SpecRecord，无内嵌换行）；
+- `trace` 三键齐全（contract / criterion_id / evidence_id）；
+- `waived` assertion 必带 `reason`（禁止隐式跳过）。
