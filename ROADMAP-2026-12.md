@@ -65,6 +65,8 @@ P0-P3 完成后的增量增强（不越 P4 边界，纯渲染层与解析层）�
 - [x] **P5-1**：report 渲染 P2 字段——`to_json` coverage 补 `kind_counts`（7 类判据覆盖矩阵，只渲染非零项，`kind_name_at` 函数化避开 MoonBit Array const 限制）+ verdicts 补 `waived_at`（Waived 项携带豁免登记时间）；2 个渲染测试。提交 3d67c2e。
 - [x] **P5-2**：CLI 渲染 P2 字段——`format_explain` 对 Waived 项携带「豁免至=」（Pass/Skip/Fail 不渲染）+ `format_coverage` 对非零 kind_counts 追加「判据种类 command×2 file×1」摘要（全零不追加避免噪音）；3 个渲染测试。提交 b9ff7db。
 - [x] **P5-3**：contract DSL 别名归一化——`parse_kind` 加 cmd/exists/http-status/metric-value/content/jsonpath；`parse_severity` 加 critical/block→blocker、warn/warning/must→major、nit/trivial/info→minor；`parse_compare` 加 ge/>=→gte、le/<=→lte、equal/==→eq；主名回归 + 未知名仍报错（不静默降级）；3 个别名测试。提交 b9c0daa。
+- [x] **P5-4**：证据时效管理（P2 waived_at 的自然后续）——`EvidenceStore::stale_ids(store, now)` 列出比 now 更旧的证据 id。非时钟实现（与 waived_at 同纪律）：now 由调用方注入（ISO-8601）保证可复现；比较是纯字符串字典序。口径：observed_at 空 ⇒ stale（无时效证据不可信）；< now ⇒ stale；>= now ⇒ fresh。只读不改集合。3 个测试（空 observed_at/旧于 now/等于 now 边界）。提交 8c34542。
+- [x] **P5-5**：CLI 证据时效摘要——`collect_max_expires` helper（契约最晚豁免到期日，无豁免返回空串跳过）+ check 主流程覆盖率摘要后点名过期证据（stale_ids(max_exp) 非空 ⇒ 「证据时效：≤max_exp 有 N 条可能过期」供人工复核）。非时钟纪律——CLI 不读系统时钟，参考时刻取契约自身 expires。js/native 197/197 全绿。提交 e15a0e8。
 - **exec 边界测试补强**（P0 延伸）：CommandExists/Http/Metric 各 3 例边界（空 program/空 url/状态码不符/空 body/空 path/no-number/阈值边界）；js 186/186。提交 cfd2272/b4facb2/5c44673。
 
 ## 2. 推进节奏
