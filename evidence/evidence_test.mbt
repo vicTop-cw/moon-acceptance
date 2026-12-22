@@ -458,3 +458,67 @@ test "evidence_no_orphan_when_all_referenced" {
   assert_false(problems.any(fn(p) { p.contains("孤儿证据") }))
   assert_eq(problems.length(), 0)
 }
+
+///|
+/// P5-4 证据时效：observed_at 为空 ⇒ stale（无时效证据不可信）。
+test "evidence_stale_empty_observed_at_is_stale" {
+  let store = sample_store() // 两条 observed_at 均空
+  let stale = store.stale_ids("2027-01-01T00:00:00")
+  assert_eq(stale.length(), 2)
+  assert_true(stale.contains("c1@exit=0"))
+  assert_true(stale.contains("c2@exists"))
+}
+
+///|
+/// P5-4 证据时效：observed_at < now ⇒ stale；>= now ⇒ fresh。
+test "evidence_stale_compares_observed_at_to_now" {
+  let store = @evidence.EvidenceStore::new()
+  ignore(
+    store.append(@evidence.Evidence::{
+      id: "old@exit=0",
+      contract_name: "demo",
+      criterion_id: "old",
+      kind: @core.CriterionKind::Command,
+      raw: "",
+      summary: "",
+      digest: "",
+      observed_at: "2026-01-01T00:00:00",
+    }),
+  )
+  ignore(
+    store.append(@evidence.Evidence::{
+      id: "fresh@exit=0",
+      contract_name: "demo",
+      criterion_id: "fresh",
+      kind: @core.CriterionKind::Command,
+      raw: "",
+      summary: "",
+      digest: "",
+      observed_at: "2027-06-01T00:00:00",
+    }),
+  )
+  let stale = store.stale_ids("2027-01-01T00:00:00")
+  // old（2026-01）< now（2027-01）⇒ stale；fresh（2027-06）>= now ⇒ fresh
+  assert_eq(stale.length(), 1)
+  assert_eq(stale[0], "old@exit=0")
+}
+
+///|
+/// P5-4 证据时效：边界——observed_at == now ⇒ fresh（>= 口径，不含等号于 stale）。
+test "evidence_stale_equal_now_is_fresh" {
+  let store = @evidence.EvidenceStore::new()
+  ignore(
+    store.append(@evidence.Evidence::{
+      id: "eq@exit=0",
+      contract_name: "demo",
+      criterion_id: "eq",
+      kind: @core.CriterionKind::Command,
+      raw: "",
+      summary: "",
+      digest: "",
+      observed_at: "2027-01-01T00:00:00",
+    }),
+  )
+  let stale = store.stale_ids("2027-01-01T00:00:00")
+  assert_eq(stale.length(), 0)
+}

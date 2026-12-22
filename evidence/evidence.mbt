@@ -114,7 +114,33 @@ pub fn EvidenceStore::count(self : EvidenceStore) -> Int32 {
 }
 
 ///|
-/// 在契约里按 id 找验收项。
+/// P5-4 证据时效管理：列出比 `now` 更旧（stale）的证据 id。
+///
+/// **非时钟实现**（与 `waived_at` 同纪律）：判定/校验内核不读时钟，`now`
+/// 由调用方注入（ISO-8601 字符串）以保证可复现。比较是**纯字符串字典序**
+/// ——ISO-8601 的 `YYYY-MM-DDTHH:MM:SS` 形态字典序即时间序（同长度前提下）。
+///
+/// 口径：
+/// - `observed_at == ""`（未注入时间戳）⇒ 视为 stale（无时效证据不可信）；
+/// - `observed_at < now` ⇒ stale（证据比参考时刻旧）；
+/// - `observed_at >= now` ⇒ fresh（不列出）。
+///
+/// 本函数只读，不改证据集合——「只写不删」不因时效检查而破坏。
+pub fn EvidenceStore::stale_ids(
+  self : EvidenceStore,
+  now : String,
+) -> Array[String] {
+  let stale : Array[String] = []
+  for e in self.records {
+    if e.observed_at == "" || e.observed_at < now {
+      stale.push(e.id)
+    }
+  }
+  stale
+}
+
+///|
+/// P5-4：在契约里按 id 找验收项。
 fn find_criterion(contract : @core.Contract, id : String) -> @core.Criterion? {
   for c in contract.criteria {
     if c.id == id {
