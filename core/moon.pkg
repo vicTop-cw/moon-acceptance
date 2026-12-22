@@ -1,0 +1,4 @@
+// core 包：判定内核的公共 API。不 import 任何子包（自引用会成环）。
+// **零第三方依赖**：保证 js/native 双后端可编。
+
+supported_targets = "js+native"

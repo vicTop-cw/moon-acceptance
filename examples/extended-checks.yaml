@@ -1,0 +1,26 @@
+name: extended-checks
+criteria:
+  - id: readme-has-name
+    desc: README 必须提到项目名
+    kind: file-content
+    severity: blocker
+    spec:
+      path: README.md
+      contains: "moon-acceptance"
+      not_contains: "FIXME"
+
+  - id: moon-on-path
+    desc: moon 命令必须在 PATH 中
+    kind: command-exists
+    severity: major
+    spec:
+      program: moon
+
+  - id: report-passed
+    desc: 报告 JSON 的 summary.passed 必须为 3
+    kind: json-path
+    severity: major
+    spec:
+      path: examples/metrics/report.json
+      json_path: summary.passed
+      expect_value: "3"

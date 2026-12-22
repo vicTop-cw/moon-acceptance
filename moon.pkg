@@ -1,0 +1,5 @@
+// 根包：只作为模块根，不导入子包（导入会形成
+// moon-acceptance -> moon-acceptance/report -> ... -> core -> core 的环）。
+// 使用方按需 `import "vicTop-cw/moon-acceptance/core"` 等。
+
+supported_targets = "js+native"

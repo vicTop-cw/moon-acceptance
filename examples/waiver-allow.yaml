@@ -1,0 +1,30 @@
+name: waiver-allow
+criteria:
+  - id: toolchain-runs
+    desc: moon 工具链可执行
+    kind: command
+    severity: blocker
+    spec:
+      command: ["moon", "version"]
+      expect_exit: 0
+
+  - id: omega-doc-ready
+    desc: Omega 集成映射文档（带到期日的已登记豁免）
+    kind: file
+    severity: major
+    owner: maintainer
+    expires: "2027-02-01"
+    waiver_reason: "Omega 集成映射草案随 MVP 收口一并交付"
+    spec:
+      path: docs/omega-integration.md
+      matches: "omega_spec"
+
+  - id: coverage-threshold
+    desc: 已知覆盖率不低于 80%
+    kind: metric
+    severity: minor
+    spec:
+      metric: coverage_percent
+      compare: gte
+      threshold: 80.0
+      path: examples/metrics/coverage.txt

@@ -1,0 +1,17 @@
+pkgtype(kind: "executable")
+
+import {
+  "vicTop-cw/moon-acceptance/core",
+  "vicTop-cw/moon-acceptance/contract",
+  "vicTop-cw/moon-acceptance/evidence",
+  "vicTop-cw/moon-acceptance/exec",
+  "vicTop-cw/moon-acceptance/report",
+  "moonbitlang/x/fs",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "js+native"
+
+import {
+  "vicTop-cw/moon-acceptance/core",
+} for "wbtest"

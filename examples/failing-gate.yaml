@@ -1,0 +1,18 @@
+name: failing-gate
+criteria:
+  - id: required-artifact
+    desc: 必须存在的交付产物（本示例故意缺失，用于演示阻断失败与退出码 1）
+    kind: file
+    severity: blocker
+    spec:
+      path: examples/does-not-exist.txt
+
+  - id: coverage-threshold
+    desc: 已知覆盖率不低于 80%
+    kind: metric
+    severity: major
+    spec:
+      metric: coverage_percent
+      compare: gte
+      threshold: 80.0
+      path: examples/metrics/coverage.txt

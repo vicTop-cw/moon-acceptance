@@ -1,0 +1,14 @@
+import {
+  "vicTop-cw/moon-acceptance/core",
+  "moonbitlang/x/fs",
+  "moonbitlang/x/crypto",
+  "moonbitlang/core/string",
+  "moonbitlang/core/json",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "js+native"
+
+options(
+  targets: { "runtime_js.mbt": [ "js" ], "runtime_native.mbt": [ "native" ] },
+)

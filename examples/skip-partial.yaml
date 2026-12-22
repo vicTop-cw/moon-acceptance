@@ -1,0 +1,19 @@
+name: skip-partial
+criteria:
+  - id: readme-has-name
+    desc: README 提到项目名
+    kind: file-content
+    severity: blocker
+    spec:
+      path: README.md
+      contains: "moon-acceptance"
+
+  - id: portrait-only-ui
+    desc: 本条只对图形界面环境适用（命令行环境不判）
+    kind: http
+    severity: major
+    owner: maintainer
+    skip: true
+    spec:
+      url: "http://127.0.0.1:18657/health"
+      expect_status: 200

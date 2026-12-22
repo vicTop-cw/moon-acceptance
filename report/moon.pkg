@@ -1,0 +1,5 @@
+import {
+  "vicTop-cw/moon-acceptance/core",
+}
+
+supported_targets = "js+native"

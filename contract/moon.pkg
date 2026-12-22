@@ -1,0 +1,10 @@
+import {
+  "vicTop-cw/moon-acceptance/core",
+  "moonbit-community/yaml",
+}
+
+supported_targets = "js+native"
+
+import {
+  "vicTop-cw/moon-acceptance/core",
+} for "test"

@@ -1,0 +1,44 @@
+name: library-self-check
+criteria:
+  - id: has-readme
+    desc: README 存在且描述了项目定位
+    kind: file
+    severity: blocker
+    owner: maintainer
+    spec:
+      path: README.md
+      matches: "moon-acceptance"
+
+  - id: has-license
+    desc: LICENSE 文件存在
+    kind: file
+    severity: blocker
+    spec:
+      path: LICENSE
+
+  - id: has-dsl-spec
+    desc: 契约 DSL 规格文档存在且含判定规则章节
+    kind: file
+    severity: major
+    spec:
+      path: docs/contract-dsl-spec.md
+      matches: "判定规则"
+
+  - id: toolchain-runs
+    desc: moon 工具链可执行
+    kind: command
+    severity: blocker
+    spec:
+      command: ["moon", "version"]
+      expect_exit: 0
+      stdout_contains: "moon"
+
+  - id: coverage-threshold
+    desc: 已知覆盖率不低于 80%
+    kind: metric
+    severity: major
+    spec:
+      metric: coverage_percent
+      compare: gte
+      threshold: 80.0
+      path: examples/metrics/coverage.txt

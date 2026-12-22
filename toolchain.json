@@ -1,0 +1,24 @@
+{
+  "name": "moon-acceptance",
+  "version": "0.1.0",
+  "moon": "0.1.20261207",
+  "moon_min": "0.1.20261207",
+  "targets": ["js", "native"],
+  "preferred_target": "js",
+  "node_min": "24",
+  "dependencies": {
+    "moonbitlang/x": "0.5.9",
+    "moonbit-community/yaml": "0.0.10"
+  },
+  "verification": [
+    "moon check --target js",
+    "moon check --target native",
+    "moon test --target js",
+    "moon test --target native",
+    "moon fmt --check"
+  ],
+  "notes": [
+    "core 包零第三方依赖，js/native 双后端可编",
+    "command/http 判据的运行时接线仅在 js 后端（node FFI + 系统 curl）；native 侧显式 fail-closed"
+  ]
+}
