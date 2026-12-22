@@ -59,6 +59,14 @@ bugs 账本 44 条中已修 FIXED 的占绝大多数；**重点**：
 - ❌ 多契约继承/分组（第二阶段候选，未拍板前不写）
 - ❌ 自动判红到期豁免（依赖日期注入，本期范围收窄）
 
+### P5 · 已落地增强（2026-12-22，P2 字段渲染 + DSL 易用性）
+
+P0-P3 完成后的增量增强（不越 P4 边界，纯渲染层与解析层）：
+- [x] **P5-1**：report 渲染 P2 字段——`to_json` coverage 补 `kind_counts`（7 类判据覆盖矩阵，只渲染非零项，`kind_name_at` 函数化避开 MoonBit Array const 限制）+ verdicts 补 `waived_at`（Waived 项携带豁免登记时间）；2 个渲染测试。提交 3d67c2e。
+- [x] **P5-2**：CLI 渲染 P2 字段——`format_explain` 对 Waived 项携带「豁免至=」（Pass/Skip/Fail 不渲染）+ `format_coverage` 对非零 kind_counts 追加「判据种类 command×2 file×1」摘要（全零不追加避免噪音）；3 个渲染测试。提交 b9ff7db。
+- [x] **P5-3**：contract DSL 别名归一化——`parse_kind` 加 cmd/exists/http-status/metric-value/content/jsonpath；`parse_severity` 加 critical/block→blocker、warn/warning/must→major、nit/trivial/info→minor；`parse_compare` 加 ge/>=→gte、le/<=→lte、equal/==→eq；主名回归 + 未知名仍报错（不静默降级）；3 个别名测试。提交 b9c0daa。
+- **exec 边界测试补强**（P0 延伸）：CommandExists/Http/Metric 各 3 例边界（空 program/空 url/状态码不符/空 body/空 path/no-number/阈值边界）；js 186/186。提交 cfd2272/b4facb2/5c44673。
+
 ## 2. 推进节奏
 
 | 批次 | 内容 | 验收 |
