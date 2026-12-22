@@ -2,6 +2,27 @@
 
 本文件按版本记录。每条含**验证证据**与**遗留风险**。
 
+## v0.1.17 — 2026-12-22（P5 增强批：report/CLI/contract/evidence 四方向 + exec 边界补强）
+
+### 新增
+
+- **report 渲染 P2 字段**（3d67c2e）：`to_json` coverage 补 `kind_counts`（7 类判据覆盖矩阵，只渲染非零项，`kind_name_at` 函数化避开 MoonBit Array const 限制）+ verdicts 补 `waived_at`（Waived 项携带豁免登记时间）；2 个渲染测试。
+- **CLI 渲染 P2 字段**（b9ff7db）：`format_explain` 对 Waived 项携带「豁免至=」（Pass/Skip/Fail 不渲染）+ `format_coverage` 对非零 kind_counts 追加「判据种类 command×2 file×1」摘要（全零不追加避免噪音，`join_str` 内联不依赖 report 层）；3 个渲染测试。
+- **contract DSL 别名归一化**（b9c0daa）：`parse_kind` 加 cmd/exists/http-status/metric-value/content/jsonpath；`parse_severity` 加 critical/block→blocker、warn/warning/must→major、nit/trivial/info→minor；`parse_compare` 加 ge/>=→gte、le/<=→lte、equal/==→eq；主名回归 + 未知名仍报错（不静默降级）；3 个别名测试。
+- **证据时效管理**（8c34542 + e15a0e8）：`EvidenceStore::stale_ids(store, now)` 列出比 now 更旧的证据 id——非时钟实现（与 waived_at 同纪律，now 调用方注入 ISO-8601，纯字符串字典序）；口径 observed_at 空 ⇒ stale / < now ⇒ stale / >= now ⇒ fresh；只读不改集合。CLI 接入 `collect_max_expires`（契约最晚豁免到期日）+ check 主流程点名过期证据供人工复核。3 个时效测试。
+- **exec 边界测试补强**（cfd2272/b4facb2/5c44673）：CommandExists/Http/Metric 各 3 例边界（空 program/目录路径/空解析、空 url/状态码不符/空 body、空 path/no-number/阈值边界）。
+- **ROADMAP P5 章节**（37b3ba4/38129b3）：已落地增强记录（P2 字段渲染 + DSL 易用性 + 证据时效 + exec 补强）。
+
+### 验证证据
+
+- `moon test --target js` 197/197 全绿；`moon test --target native` 197/197 全绿；`moon fmt --check` PASS；`moon check --deny-warn` PASS。
+- 全部增强守 P4 边界（不越「明确不做」清单）：证据时效只点名供人工复核不自动判红；非时钟实现与 waived_at 同纪律。
+
+### 遗留风险
+
+- `check_meta_goals.py` 是 schema 复刻而非真源——FIST-Mbt 恢复 `_bughunt_patrol.py` 后应切换回借用模式（文件头已声明）。
+- P1 主仓侧 omega 语料导入路径留方案给 owner（不碰主仓已跟踪文件纪律）。
+
 ## v0.1.16 — 2026-12-22（监工巡检批：P0 质量加固 + P1 Omega 集成 + P2 判定内核硬化 + 发布）
 
 ### 新增
