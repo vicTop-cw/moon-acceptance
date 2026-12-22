@@ -195,3 +195,140 @@ test "judge_empty_contract" {
   assert_eq(r.coverage.judged, 0)
   assert_eq(r.coverage.waived, 0)
 }
+
+///|
+/// 边界（P0-3）：skip 优先于 waiver——同时登记 skip 与 waiver 时结论是 Skip。
+test "judge_skip_takes_precedence_over_waiver" {
+  let contract = one_criterion("c1", @core.Severity::Blocker)
+  // skip 与 waiver 同时登记：judge 的分支顺序是 skip → waiver → result
+  let r = @core.judge(contract, {}, { "c1": true }, Set::from_array(["c1"]))
+  assert_eq(r.verdicts[0].status, @core.VerdictStatus::Skip)
+  assert_eq(r.summary.skipped, 1)
+  assert_eq(r.summary.waived, 0)
+}
+
+///|
+/// 边界（P0-3）：waiver 值为 false 时不豁免，走正常判定（fail：无结果）。
+test "judge_waiver_false_falls_through_to_judge" {
+  let contract = one_criterion("c1", @core.Severity::Major)
+  let r = @core.judge(contract, {}, { "c1": false }, Set([], capacity=0))
+  assert_eq(r.verdicts[0].status, @core.VerdictStatus::Fail)
+  assert_eq(r.summary.waived, 0)
+  assert_true(r.verdicts[0].reason.contains("无证据"))
+}
+
+///|
+/// 边界（P0-3）： waiver_reason 为空时用默认文案「已登记豁免」。
+test "judge_waived_empty_reason_uses_default" {
+  let contract = @core.Contract::{
+    name: "test",
+    criteria: [
+      @core.Criterion::{
+        id: "c1",
+        desc: "无豁免理由项",
+        severity: @core.Severity::Major,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "bob",
+        expires: "",
+        waiver_reason: "",
+        skip: false,
+      },
+    ],
+  }
+  let r = @core.judge(contract, {}, { "c1": true }, Set([], capacity=0))
+  assert_eq(r.verdicts[0].status, @core.VerdictStatus::Waived)
+  assert_eq(r.verdicts[0].reason, "已登记豁免")
+}
+
+///|
+/// 边界（P0-3）：多条混合状态——pass/fail/skip/waived 各计数正确。
+test "judge_mixed_statuses_count_correctly" {
+  let contract = @core.Contract::{
+    name: "mixed",
+    criteria: [
+      @core.Criterion::{
+        id: "p",
+        desc: "过",
+        severity: @core.Severity::Blocker,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "",
+        expires: "",
+        waiver_reason: "",
+        skip: false,
+      },
+      @core.Criterion::{
+        id: "f",
+        desc: "败",
+        severity: @core.Severity::Blocker,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "",
+        expires: "",
+        waiver_reason: "",
+        skip: false,
+      },
+      @core.Criterion::{
+        id: "s",
+        desc: "跳",
+        severity: @core.Severity::Minor,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "",
+        expires: "",
+        waiver_reason: "",
+        skip: false,
+      },
+      @core.Criterion::{
+        id: "w",
+        desc: "豁",
+        severity: @core.Severity::Minor,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "c",
+        expires: "",
+        waiver_reason: "x",
+        skip: false,
+      },
+    ],
+  }
+  let results = {
+    "p": result(true, "exit=0", ""),
+    "f": result(false, "exit=1", "命令失败"),
+  }
+  let r = @core.judge(contract, results, { "w": true }, Set::from_array(["s"]))
+  assert_eq(r.summary.passed, 1)
+  assert_eq(r.summary.failed, 1)
+  assert_eq(r.summary.skipped, 1)
+  assert_eq(r.summary.waived, 1)
+  assert_true(r.summary.has_blocker)
+  assert_eq(r.coverage.total, 4)
+  assert_eq(r.coverage.judged, 4)
+}
+
+///|
+/// 边界（P0-3）：evidence_id 仅在 Pass 时非空（Fail/Skip/Waived 均空）。
+test "judge_evidence_id_only_on_pass" {
+  let contract = one_criterion("c1", @core.Severity::Blocker)
+  let pass_r = @core.judge(
+    contract,
+    { "c1": result(true, "exit=0", "") },
+    {},
+    Set([], capacity=0),
+  )
+  assert_eq(pass_r.verdicts[0].evidence_id, "c1@exit=0")
+  let fail_r = @core.judge(
+    contract,
+    { "c1": result(false, "exit=1", "败") },
+    {},
+    Set([], capacity=0),
+  )
+  assert_eq(fail_r.verdicts[0].evidence_id, "")
+  let skip_r = @core.judge(contract, {}, {}, Set::from_array(["c1"]))
+  assert_eq(skip_r.verdicts[0].evidence_id, "")
+}
+
+///|
+/// 边界（P0-3）：无结果且无 skip/waiver ⇒ Fail，reason 含「无证据不判通过」。
+test "judge_no_result_fails_with_reason" {
+  let contract = one_criterion("c1", @core.Severity::Major)
+  let r = @core.judge(contract, {}, {}, Set([], capacity=0))
+  assert_eq(r.verdicts[0].status, @core.VerdictStatus::Fail)
+  assert_true(r.verdicts[0].reason.contains("无证据不判通过"))
+}
