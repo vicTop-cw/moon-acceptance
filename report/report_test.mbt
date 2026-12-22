@@ -28,6 +28,7 @@ test "omega_json_carries_trace_and_schema" {
         status: @core.VerdictStatus::Pass,
         reason: "判据满足且有证据",
         evidence_id: "has-readme@exists",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -37,7 +38,12 @@ test "omega_json_carries_trace_and_schema" {
       waived: 0,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [0, 1, 0, 0, 0, 0, 0],
+    },
   }
   let text = @report.to_omega_json(result, contract, "examples/demo.yaml")
   assert_true(text.contains("\"schema\":\"omega-corpus/v0.1\""))
@@ -76,6 +82,7 @@ test "omega_json_keeps_waiver_reason" {
         status: @core.VerdictStatus::Waived,
         reason: "native 待支持",
         evidence_id: "",
+        waived_at: "2027-01-01",
       },
     ],
     summary: @core.Summary::{
@@ -85,7 +92,12 @@ test "omega_json_keeps_waiver_reason" {
       waived: 1,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 1, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 1,
+      kind_counts: [0, 0, 0, 1, 0, 0, 0],
+    },
   }
   let text = @report.to_omega_json(result, contract, "demo.yaml")
   assert_true(text.contains("\"status\":\"waived\""))
@@ -104,6 +116,7 @@ fn coverage_result() -> @core.RunResult {
         status: @core.VerdictStatus::Pass,
         reason: "判据满足且有证据",
         evidence_id: "c1@exit=0",
+        waived_at: "",
       },
       @core.Verdict::{
         id: "c2",
@@ -111,6 +124,7 @@ fn coverage_result() -> @core.RunResult {
         status: @core.VerdictStatus::Waived,
         reason: "待支持",
         evidence_id: "",
+        waived_at: "2027-01-01",
       },
     ],
     summary: @core.Summary::{
@@ -120,7 +134,12 @@ fn coverage_result() -> @core.RunResult {
       waived: 1,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 2, judged: 2, waived: 1, },
+    coverage: @core.Coverage::{
+      total: 2,
+      judged: 2,
+      waived: 1,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
 }
 
@@ -160,6 +179,7 @@ test "json_escapes_verdict_fields" {
         status: @core.VerdictStatus::Fail,
         reason: "值不匹配：期望 \"ok\"，实际 a\\b\n下一行",
         evidence_id: "c1@x",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -169,7 +189,12 @@ test "json_escapes_verdict_fields" {
       waived: 0,
       has_blocker: true,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
   let text = @report.to_json(result)
   assert_true(text.contains("\"contract\":\"demo\\\"x\""))
@@ -205,6 +230,7 @@ test "junit_escapes_attributes" {
         status: @core.VerdictStatus::Fail,
         reason: "期望 \"ok\" < 实际",
         evidence_id: "",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -214,7 +240,12 @@ test "junit_escapes_attributes" {
       waived: 0,
       has_blocker: true,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
   let xml = @report.to_junit_xml(result)
   assert_true(xml.contains("name=\"demo &amp; co\""))
@@ -235,6 +266,7 @@ test "markdown_escapes_table_cells" {
         status: @core.VerdictStatus::Fail,
         reason: "stdout 含 a|b\n第二行",
         evidence_id: "c1|exit=1",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -244,7 +276,12 @@ test "markdown_escapes_table_cells" {
       waived: 0,
       has_blocker: true,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
   let md = @report.to_markdown(result)
   assert_true(md.contains("stdout 含 a\\|b<br>第二行"))
@@ -275,6 +312,7 @@ test "markdown_escapes_backslash_before_pipe" {
         status: @core.VerdictStatus::Fail,
         reason: "文件内容不含期望片段：a\\|b",
         evidence_id: "",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -284,7 +322,12 @@ test "markdown_escapes_backslash_before_pipe" {
       waived: 0,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
   let md = @report.to_markdown(result)
   // 反斜杠被转成 `\\`，竖线再被转成 `\|` ⇒ 文本形态是 `a\\\|b`。
@@ -319,6 +362,7 @@ test "json_escapes_control_chars" {
         status: @core.VerdictStatus::Fail,
         reason: "\u{1b}[31m红\u{0}失败",
         evidence_id: "c1@exit=1",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -328,7 +372,12 @@ test "json_escapes_control_chars" {
       waived: 0,
       has_blocker: true,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
   let json = @report.to_json(result)
   assert_true(json.contains("\\u001b"))
@@ -354,6 +403,7 @@ test "junit_drops_illegal_control_chars" {
         status: @core.VerdictStatus::Fail,
         reason: "\u{1b}[31mred\u{0}tail",
         evidence_id: "c1@exit=1",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -363,7 +413,12 @@ test "junit_drops_illegal_control_chars" {
       waived: 0,
       has_blocker: true,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
   let xml = @report.to_junit_xml(result)
   assert_false(xml.contains("\u{1b}"))
@@ -386,6 +441,7 @@ test "junit_testsuite_carries_skipped_count" {
         status: @core.VerdictStatus::Pass,
         reason: "判据满足且有证据",
         evidence_id: "c1@exists",
+        waived_at: "",
       },
       @core.Verdict::{
         id: "c2",
@@ -393,6 +449,7 @@ test "junit_testsuite_carries_skipped_count" {
         status: @core.VerdictStatus::Skip,
         reason: "契约显式跳过",
         evidence_id: "",
+        waived_at: "",
       },
       @core.Verdict::{
         id: "c3",
@@ -400,6 +457,7 @@ test "junit_testsuite_carries_skipped_count" {
         status: @core.VerdictStatus::Waived,
         reason: "已登记豁免",
         evidence_id: "",
+        waived_at: "2027-01-01",
       },
     ],
     summary: @core.Summary::{
@@ -409,7 +467,12 @@ test "junit_testsuite_carries_skipped_count" {
       waived: 1,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 3, judged: 3, waived: 1, },
+    coverage: @core.Coverage::{
+      total: 3,
+      judged: 3,
+      waived: 1,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
   let xml = @report.to_junit_xml(result)
   let mut suite_skipped = 0
@@ -450,6 +513,7 @@ test "omega_json_is_single_line_json_for_spec_content" {
         status: @core.VerdictStatus::Pass,
         reason: "判据满足且有证据",
         evidence_id: "c1@exit=0",
+        waived_at: "",
       },
     ],
     summary: @core.Summary::{
@@ -459,7 +523,12 @@ test "omega_json_is_single_line_json_for_spec_content" {
       waived: 0,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 0, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 0,
+      kind_counts: [1, 0, 0, 0, 0, 0, 0],
+    },
   }
   let text = @report.to_omega_json(result, contract, "p1-demo.yaml")
   // 单行：无内嵌换行（SpecRecord.content 单行形态约束）
@@ -498,6 +567,7 @@ test "omega_json_waived_carries_reason_for_fist_compat" {
         status: @core.VerdictStatus::Waived,
         reason: "native 后端待支持",
         evidence_id: "",
+        waived_at: "2027-01-01",
       },
     ],
     summary: @core.Summary::{
@@ -507,7 +577,12 @@ test "omega_json_waived_carries_reason_for_fist_compat" {
       waived: 1,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 1, judged: 1, waived: 1, },
+    coverage: @core.Coverage::{
+      total: 1,
+      judged: 1,
+      waived: 1,
+      kind_counts: [1, 0, 0, 0, 0, 0, 0],
+    },
   }
   let text = @report.to_omega_json(result, contract, "p1-waive.yaml")
   assert_true(text.contains("\"status\":\"waived\""))

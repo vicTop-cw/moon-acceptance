@@ -208,6 +208,33 @@ pub fn EvidenceStore::verify_chain(
       None => ()
     }
   }
+  // P2-2：孤儿证据检测——证据存在但无任何判定引用它。
+  // 判定只认 `c.id@observed`（results 里有执行结果的验收项）；其余证据
+  // （历史残留、手工写入、判据已删但证据未清）是孤儿——不报红但点名，
+  // 供人工复核「这条证据为什么还在」。
+  let referenced : Array[String] = []
+  for c in contract.criteria {
+    match results.get(c.id) {
+      Some(r) => referenced.push(c.id + "@" + r.observed)
+      None => ()
+    }
+  }
+  for e in self.records {
+    let mut is_referenced = false
+    for rid in referenced {
+      if e.id == rid {
+        is_referenced = true
+        break
+      }
+    }
+    if !is_referenced && e.id != "" {
+      problems.push(
+        "孤儿证据 " +
+        e.id +
+        "：无判定引用（历史残留或判据已删，供人工复核）",
+      )
+    }
+  }
   problems
 }
 

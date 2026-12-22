@@ -332,3 +332,66 @@ test "judge_no_result_fails_with_reason" {
   assert_eq(r.verdicts[0].status, @core.VerdictStatus::Fail)
   assert_true(r.verdicts[0].reason.contains("无证据不判通过"))
 }
+
+///|
+/// P2-3：waived_at 非时钟记录——Waived 结论携带 waived_at（取契约 expires），
+/// 非 Waived 结论 waived_at 为空串（判定内核不读时钟，调用方注入）。
+test "judge_waived_carries_waived_at_from_expires" {
+  let contract = @core.Contract::{
+    name: "test",
+    criteria: [
+      @core.Criterion::{
+        id: "w1",
+        desc: "豁免项带到期日",
+        severity: @core.Severity::Major,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "alice",
+        expires: "2027-03-01",
+        waiver_reason: "待支持",
+        skip: false,
+      },
+      @core.Criterion::{
+        id: "p1",
+        desc: "通过项",
+        severity: @core.Severity::Blocker,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "",
+        expires: "",
+        waiver_reason: "",
+        skip: false,
+      },
+    ],
+  }
+  let results = { "p1": result(true, "exit=0", "") }
+  let r = @core.judge(contract, results, { "w1": true }, Set([], capacity=0))
+  // Waived 结论携带 waived_at（契约 expires 派生）
+  assert_eq(r.verdicts[0].status, @core.VerdictStatus::Waived)
+  assert_eq(r.verdicts[0].waived_at, "2027-03-01")
+  // 非 Waived 结论 waived_at 为空串
+  assert_eq(r.verdicts[1].status, @core.VerdictStatus::Pass)
+  assert_eq(r.verdicts[1].waived_at, "")
+}
+
+///|
+/// P2-3：无 expires 的豁免（waiver_reason 有值但 expires 空）⇒ waived_at 为空串
+/// （非时钟实现下无到期日可记，留空供外部调度器判「无到期日豁免」）。
+test "judge_waived_without_expires_has_empty_waived_at" {
+  let contract = @core.Contract::{
+    name: "test",
+    criteria: [
+      @core.Criterion::{
+        id: "w1",
+        desc: "豁免项无到期日",
+        severity: @core.Severity::Minor,
+        spec: @core.empty_spec(@core.CriterionKind::Command),
+        owner: "bob",
+        expires: "",
+        waiver_reason: "环境限制",
+        skip: false,
+      },
+    ],
+  }
+  let r = @core.judge(contract, {}, { "w1": true }, Set([], capacity=0))
+  assert_eq(r.verdicts[0].status, @core.VerdictStatus::Waived)
+  assert_eq(r.verdicts[0].waived_at, "")
+}

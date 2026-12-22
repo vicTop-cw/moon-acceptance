@@ -37,9 +37,9 @@ bugs 账本 44 条中已修 FIXED 的占绝大多数；**重点**：
 ### P2 · 判定内核硬化（第二阶段 roadmap 的前置）
 
 已知边界中「candidate_saturated 饱和判定」列入第二阶段——**但本期可做前置准备**：
-- [ ] **P2-1**：coverage 口径扩展（judged/total/waived 已有；补「判据类型覆盖矩阵」——七类判据各覆盖多少）
-- [ ] **P2-2**：证据溯源链完整性校验（chain_problems 已有；补「孤儿证据」检测——evidence 有记录但无判据引用）
-- [ ] **P2-3**：skip/waiver 的审计面（skip 已实现 run_all_skipping；waiver 已有；补「豁免到期提醒」的**非时钟实现**——记录 waived_at 供外部调度器读取，不违反「判定内核不读时钟」边界）
+- [x] **P2-1**：coverage 口径扩展（judged/total/waived 已有；补「判据类型覆盖矩阵」——七类判据各覆盖多少）——**已完成（2026-12-22）**：Coverage 加 `kind_counts: Array[Int32]`（7 项，顺序同 CriterionKind），judge 按契约声明计数；13 个构造点批量补齐；js 177/177 全绿。
+- [x] **P2-2**：证据溯源链完整性校验（chain_problems 已有；补「孤儿证据」检测——evidence 有记录但无判据引用）——**已完成（2026-12-22）**：verify_chain 补孤儿检测（证据存在但无判定引用 ⇒ 点名「孤儿证据」供人工复核）；2 个测试（孤儿检出 + 无孤儿正向对照）。
+- [x] **P2-3**：skip/waiver 的审计面（skip 已实现 run_all_skipping；waiver 已有；补「豁免到期提醒」的**非时钟实现**——记录 waived_at 供外部调度器读取，不违反「判定内核不读时钟」边界）——**已完成（2026-12-22）**：Verdict 加 `waived_at`（Waived 取契约 expires 派生，非 Waived 空串；判定内核不读时钟，调用方注入）；17 个构造点批量补齐；2 个测试（expires 派生 + 无 expires 空串）。
 
 ### P3 · 发布与分发（moon publish 就绪）
 

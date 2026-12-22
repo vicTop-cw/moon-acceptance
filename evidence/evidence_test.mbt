@@ -429,3 +429,32 @@ test "evidence_chain_accepts_well_bound_id" {
   let problems = store.verify_chain(sample_contract("demo"), {})
   assert_false(problems.any(fn(p) { p.contains("不对应") }))
 }
+
+///|
+/// P2-2：**孤儿证据检测**——证据存在但无任何判定引用 ⇒ 点名「孤儿证据」。
+/// 判定只认 `c.id@observed`；c1 有结果（引用 c1@exit=0），c2 无结果，
+/// 而 store 里躺着 c2@exists——这条证据无人引用，是孤儿。
+test "evidence_orphan_detected" {
+  let store = sample_store() // c1@exit=0 + c2@exists
+  let contract = sample_contract("demo") // c1 + c2
+  // 只给 c1 执行结果 ⇒ c2@exists 成孤儿
+  let results = { "c1": exec_result(@core.CriterionKind::Command, "exit=0") }
+  let problems = store.verify_chain(contract, results)
+  assert_true(
+    problems.any(fn(p) { p.contains("孤儿证据") && p.contains("c2@exists") }),
+  )
+}
+
+///|
+/// P2-2：无孤儿时零孤儿告警（正向对照——全部证据被引用）。
+test "evidence_no_orphan_when_all_referenced" {
+  let store = sample_store() // c1@exit=0 + c2@exists
+  let contract = sample_contract("demo")
+  let results = {
+    "c1": exec_result(@core.CriterionKind::Command, "exit=0"),
+    "c2": exec_result(@core.CriterionKind::File, "exists"),
+  }
+  let problems = store.verify_chain(contract, results)
+  assert_false(problems.any(fn(p) { p.contains("孤儿证据") }))
+  assert_eq(problems.length(), 0)
+}

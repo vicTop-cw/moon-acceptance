@@ -142,6 +142,10 @@ pub(all) struct Verdict {
   reason : String
   /// 绑定的证据记录 id；`status = Pass` 时**必定非空**——无证据不判通过。
   evidence_id : String
+  /// 豁免登记时间（ISO-8601，调用方注入以保证可复现；非 Waived 为空串）。
+  /// P2-3：「豁免到期提醒」的非时钟实现——判定内核不读时钟，但记录 waived_at
+  /// 供外部调度器读取（见 ROADMAP P2-3）。
+  waived_at : String
 }
 
 ///|
@@ -207,6 +211,9 @@ pub(all) struct Coverage {
   judged : Int32
   /// 已登记豁免的条数（豁免不等于通过，也不等于未判定）。
   waived : Int32
+  /// 按判据种类的覆盖计数（7 类各一项，顺序同 CriterionKind 变体序）。
+  /// P2-1：coverage 矩阵——「七类判据各覆盖多少」的机器可读面。
+  kind_counts : Array[Int32]
 }
 
 ///|
@@ -251,6 +258,21 @@ pub fn empty_spec(kind : CriterionKind) -> CriterionSpec {
 }
 
 ///|
+/// CriterionKind → coverage.kind_counts 的数组索引（顺序同枚举变体序：
+/// Command=0 / File=1 / Http=2 / Metric=3 / FileContent=4 / CommandExists=5 / JsonPath=6）。
+fn kind_index(k : CriterionKind) -> Int32 {
+  match k {
+    CriterionKind::Command => 0
+    CriterionKind::File => 1
+    CriterionKind::Http => 2
+    CriterionKind::Metric => 3
+    CriterionKind::FileContent => 4
+    CriterionKind::CommandExists => 5
+    CriterionKind::JsonPath => 6
+  }
+}
+
+///|
 /// 判定内核入口：**纯函数**。输入契约与逐条执行结果，输出逐条判定。
 ///
 /// 不做 IO、不读时钟、不取随机数——同样的输入必然得到同样的输出，
@@ -274,10 +296,14 @@ pub fn judge(
   let mut skipped_n = 0
   let mut waived = 0
   let mut has_blocker = false
+  let kind_counts = [0, 0, 0, 0, 0, 0, 0] // 7 类判据覆盖计数（顺序同 CriterionKind）
   for c in contract.criteria {
     let mut status = VerdictStatus::Fail
     let mut reason = ""
     let mut evidence_id = ""
+    let mut waived_at = "" // P2-3：非 Waived 为空串；waiver 分支取 c.expires
+    kind_counts[kind_index(c.spec.kind)] = kind_counts[kind_index(c.spec.kind)] +
+      1
     if skipped.contains(c.id) {
       skipped_n = skipped_n + 1
       status = VerdictStatus::Skip
@@ -290,6 +316,9 @@ pub fn judge(
       } else {
         c.waiver_reason
       }
+      // P2-3：waived_at 非时钟实现——豁免登记时间取契约的 expires（调用方
+      // 注入以保证可复现；判定内核不读时钟）。空 expires 时 waived_at 为空串。
+      waived_at = c.expires
     } else {
       match results.get(c.id) {
         Some(r) =>
@@ -325,6 +354,7 @@ pub fn judge(
       status,
       reason,
       evidence_id,
+      waived_at,
     })
   }
   let total = contract.criteria.length()
@@ -339,6 +369,6 @@ pub fn judge(
       waived,
       has_blocker,
     },
-    coverage: Coverage::{ total, judged, waived, },
+    coverage: Coverage::{ total, judged, waived, kind_counts, },
   }
 }

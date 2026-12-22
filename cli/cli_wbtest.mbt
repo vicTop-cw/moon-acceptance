@@ -14,6 +14,7 @@ fn sample_result() -> @core.RunResult {
         status: @core.VerdictStatus::Pass,
         reason: "判据满足且有证据",
         evidence_id: "c1@exit=0",
+        waived_at: "",
       },
       @core.Verdict::{
         id: "c2",
@@ -21,6 +22,7 @@ fn sample_result() -> @core.RunResult {
         status: @core.VerdictStatus::Waived,
         reason: "待支持",
         evidence_id: "",
+        waived_at: "2027-01-01",
       },
     ],
     summary: @core.Summary::{
@@ -30,7 +32,12 @@ fn sample_result() -> @core.RunResult {
       waived: 1,
       has_blocker: false,
     },
-    coverage: @core.Coverage::{ total: 2, judged: 2, waived: 1, },
+    coverage: @core.Coverage::{
+      total: 2,
+      judged: 2,
+      waived: 1,
+      kind_counts: [0, 0, 0, 0, 0, 0, 0],
+    },
   }
 }
 
