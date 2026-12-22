@@ -44,9 +44,9 @@ bugs 账本 44 条中已修 FIXED 的占绝大多数；**重点**：
 ### P3 · 发布与分发（moon publish 就绪）
 
 元计划 acceptance 第 10 条要求 `moon publish` 后可查：
-- [ ] **P3-1**：版本号策略（当前 0.1.0；发布前 bump + CHANGELOG 节 + tag）
-- [ ] **P3-2**：`moon publish` 实跑（dry-run → 正式 → `moon view` 可查核验）
-- [ ] **P3-3**：README 安装/使用段补 mooncakes 消费方式（`moon add vicTop-cw/moon-acceptance`）
+- [x] **P3-1**：版本号策略（当前 0.1.0；发布前 bump + CHANGELOG 节 + tag）——**已完成（2026-12-22）**：发布版本 0.1.16（延续 CHANGELOG v0.1.15 序列；moon.mod 0.1.0→0.1.16 对齐历史遗留）+ CHANGELOG 补 v0.1.16 节 + git tag v0.1.16。
+- [x] **P3-2**：`moon publish` 实跑（dry-run → 正式 → `moon view` 可查核验）——**已完成（2026-12-22）**：dry-run 202 → 正式 200 OK → `moon view vicTop-cw/moon-acceptance` 回 0.1.16（Published 2026-12-22，元计划 acceptance 第 10 条达成）。
+- [x] **P3-3**：README 安装/使用段补 mooncakes 消费方式（`moon add vicTop-cw/moon-acceptance`）——**已存在（无需补）**：README 快速上手节首条即 `moon add vicTop-cw/moon-acceptance`。
 
 ### P4 · 明确不做（范围纪律，防漂移）
 
