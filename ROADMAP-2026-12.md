@@ -1,0 +1,77 @@
+# moon-acceptance 发展方向计划（2026-12-22 制定）
+
+> 状态：**活跃计划**——按优先级逐条推进，每完成一条回写本文件的「已完成」标记。
+> 依据：元计划 `plans/meta/moon-acceptance-delivery-gate.yaml` 的 10 条 acceptance +
+> 已知边界（README §已知边界 / docs/contract-dsl-spec.md §9）+ bugs 账本 44 条清点。
+
+## 0. 现状基线（2026-12-22 摸底读数）
+
+| 维度 | 读数 |
+| --- | --- |
+| 代码规模 | 7425 行（core 344 / contract 1001 / evidence 436 / exec 722+runtime 404 / report 419 / cli 880） |
+| 测试 | 165 例（js 165/165 + native 165/165 全绿）；测试分布 contract 49 / cli 33 / exec 31 / evidence 17 / report 13 / core 12 |
+| 七类判据 | 全部有执行器实现（command/file/http/metric/file-content/command-exists/json-path） |
+| 报告三形态 | to_json / to_markdown / to_junit_xml + to_omega_json（Omega 语料）全实现 |
+| CLI | check / explain / coverage 三子命令 + --emit-omega + --format 三态 |
+| 示例 | 5 个契约（extended-checks / failing-gate / library-self-check / skip-partial / waiver-allow） |
+| CI | stable_check.yml（check + build + test 三流程，三 OS matrix） |
+| 版本锚点 | git ea33183（2026-12-21 首次提交，65 文件） |
+| bugs 账本 | 44 条（BUG-1..44），最近 5 条为 12-20 巡检批 |
+
+## 1. 发展方向（按优先级排序）
+
+### P0 · 缺陷账本清零与质量加固（本周）
+
+bugs 账本 44 条中已修 FIXED 的占绝大多数；**重点**：
+- [ ] **P0-1**：清点 44 条中 NOT-FIXED / 未验证项，逐条复核现状（账本口径可能滞后于代码）
+- [ ] **P0-2**：BUG-40..44（12-20 巡检批：--help 出路 / README 退出码口径 / Omega JSONL 黏行 / Markdown 反斜杠 / command-exists 引号）逐条验证修复仍在位
+- [ ] **P0-3**：测试盲区扫描——core 包仅 12 例（判定内核是立身之本），补确定性/缺证据/边界用例至 ≥20
+
+### P1 · Omega 集成落地（fist-mbt 接入口，下周）
+
+`docs/competition/omega-integration-mapping.md` 已是语义对齐草案（只定义对应关系，未写主仓代码）：
+- [ ] **P1-1**：omega_json 语料格式与 fist-mbt `omega_spec_create` 的字段对表实跑验证（本仓 to_omega_json 产出 → fist-mbt 侧导入路径）
+- [ ] **P1-2**：契约→omega 语料的 CLI 通道（`check --emit-omega` 已实现，补「fist-mbt 侧消费该语料」的端到端用例）
+- [ ] **P1-3**：验收项粒度对齐（一个 Omega 任务的多条 assertion ↔ 本仓契约多条 check item）
+
+### P2 · 判定内核硬化（第二阶段 roadmap 的前置）
+
+已知边界中「candidate_saturated 饱和判定」列入第二阶段——**但本期可做前置准备**：
+- [ ] **P2-1**：coverage 口径扩展（judged/total/waived 已有；补「判据类型覆盖矩阵」——七类判据各覆盖多少）
+- [ ] **P2-2**：证据溯源链完整性校验（chain_problems 已有；补「孤儿证据」检测——evidence 有记录但无判据引用）
+- [ ] **P2-3**：skip/waiver 的审计面（skip 已实现 run_all_skipping；waiver 已有；补「豁免到期提醒」的**非时钟实现**——记录 waived_at 供外部调度器读取，不违反「判定内核不读时钟」边界）
+
+### P3 · 发布与分发（moon publish 就绪）
+
+元计划 acceptance 第 10 条要求 `moon publish` 后可查：
+- [ ] **P3-1**：版本号策略（当前 0.1.0；发布前 bump + CHANGELOG 节 + tag）
+- [ ] **P3-2**：`moon publish` 实跑（dry-run → 正式 → `moon view` 可查核验）
+- [ ] **P3-3**：README 安装/使用段补 mooncakes 消费方式（`moon add vicTop-cw/moon-acceptance`）
+
+### P4 · 明确不做（范围纪律，防漂移）
+
+以下**不进任何阶段的承诺**（AGENTS.md「范围纪律」+ spec §9）：
+- ❌ 契约里写任何脚本（不做第二门语言）
+- ❌ 证据签名 / Merkle 根 / 审计哈希链（该层已有项目覆盖）
+- ❌ CI 编排器（只判什么，不跑什么）
+- ❌ 测试框架 / 代码覆盖率统计 / 属性测试生成器
+- ❌ LLM 评测 / 数据库连接 / 分布式调度 / 任务编排
+- ❌ 多契约继承/分组（第二阶段候选，未拍板前不写）
+- ❌ 自动判红到期豁免（依赖日期注入，本期范围收窄）
+
+## 2. 推进节奏
+
+| 批次 | 内容 | 验收 |
+| --- | --- | --- |
+| 第 1 批（本周） | P0 全部 | 44 条账本清点完毕 + core 测试 ≥20 + 双后端全绿 |
+| 第 2 批（下周） | P1 全部 | Omega 语料端到端用例 + fist-mbt 侧导入验证 |
+| 第 3 批 | P2 前置准备 | coverage 矩阵 + 孤儿证据检测 + waived_at 记录 |
+| 第 4 批 | P3 发布 | moon publish 0.1.0 → moon view 可查 |
+
+**每批完成回写本文件**（勾选 + 读数），不一次铺开——范围纪律是本仓立身之本。
+
+## 3. 与 fist-mbt 主仓的协同
+
+- 本仓元计划 `plans/meta/` 由人/管家决定是否登记到主仓（本仓不代写主仓目录）
+- Omega 集成（P1）落地时按映射草案在 **fist-mbt 侧**新增 omega 语料导入路径（主仓代码，非本仓）
+- 本仓改动不影响主仓已跟踪文件（AGENTS.md「不碰 fist-mbt 主仓的已跟踪文件」纪律延续）

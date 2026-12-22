@@ -2,35 +2,51 @@ goal_id: moon-acceptance-delivery-gate
 title: 交付验收契约引擎（moon-acceptance）
 status: active
 derived_from:
-  - 2027-01-moonbit-hackathon
-  - fist-mbt-known-boundaries-5-3
+- 2027-01-moonbit-hackathon
+- fist-mbt-known-boundaries-5-3
 retired: null
 children:
-  plans: []
+  plans:
+  - slug: roadmap-2026-12
+    file: ROADMAP-2026-12.md
+    status: active
+    registered_at: '2026-12-22'
   tasks: []
 priority: 高
 vision: 让「这件事算不算做完」从人工看 diff 后口头确认，变成一份可执行契约与一份可回查的判定。
 acceptance:
-  - moon test --target js 与 moon test --target native 两条命令的汇总行均为 passed == total 且 failed=0
-  - core 包的 moon.pkg 不 import 任何子包，且 core/*.mbt 的 import 语句清单为空（判定内核零 IO 可核）
-  - 判定内核对「判据满足但缺证据」的输入返回 status=fail 且 reason 含"缺少证据"（可由 core/acceptance_core_test.mbt 的对应用例复现）
-  - 判定内核对同一份契约与同一份证据输入连续两次求值，逐条 status 与 evidence_id 完全相同（可由 judge_is_deterministic 用例复现）
-  - 报告层 to_json / to_markdown / to_junit_xml 三者对同一份 RunResult 渲染出的验收项条数相等
-  - CLI 子命令 check / explain / coverage 三者均可执行，且 check 对一份样例契约产出非空判定结论
-  - examples/ 下至少 3 个示例契约可单命令跑通并产出报告文件，示例内容不含真实凭据
-  - README 说明目标、安装、使用、示例四段，且示例命令为当次实跑读数（不抄旧值）
-  - CI 工作流覆盖 check / build / test 三个流程
-  - moon publish 后 moon view vicTop-cw/moon-acceptance 可查
-notes: |
-  2027-01 月度卫星项目选题（候选 A）。立项依据是 fist-mbt 自曝的两处硬缺口：
+- moon test --target js 与 moon test --target native 两条命令的汇总行均为 passed == total 且 failed=0
+- core 包的 moon.pkg 不 import 任何子包，且 core/*.mbt 的 import 语句清单为空（判定内核零 IO 可核）
+- 判定内核对「判据满足但缺证据」的输入返回 status=fail 且 reason 含"缺少证据"（可由 core/acceptance_core_test.mbt
+  的对应用例复现）
+- 判定内核对同一份契约与同一份证据输入连续两次求值，逐条 status 与 evidence_id 完全相同（可由 judge_is_deterministic
+  用例复现）
+- 报告层 to_json / to_markdown / to_junit_xml 三者对同一份 RunResult 渲染出的验收项条数相等
+- CLI 子命令 check / explain / coverage 三者均可执行，且 check 对一份样例契约产出非空判定结论
+- examples/ 下至少 3 个示例契约可单命令跑通并产出报告文件，示例内容不含真实凭据
+- README 说明目标、安装、使用、示例四段，且示例命令为当次实跑读数（不抄旧值）
+- CI 工作流覆盖 check / build / test 三个流程
+- moon publish 后 moon view vicTop-cw/moon-acceptance 可查
+notes: '2027-01 月度卫星项目选题（候选 A）。立项依据是 fist-mbt 自曝的两处硬缺口：
+
   docs/known-boundaries.md §5.3 记的「逐条 acceptance 进度对表」与「candidate_saturated 饱和判定」，
+
   以及 plans/meta/README.md 的 schema 要求 acceptance 每条必须可判定（含可观测证据措辞）。
+
   需求方已把规格写好，缺的是执行它并逐条对表的引擎。
 
+
   范围纪律：本期承诺「逐条 acceptance 进度对表」这一半；「candidate_saturated 饱和判定」
+
   列入第二阶段 roadmap，不进本月核心功能表——饱和度最容易做成黑箱，写进承诺就是净负债。
+
   详见 docs/contract-dsl-spec.md §9「明确不做」与 AGENTS.md「范围纪律」
+
   （立项卡附 C 当前不在本仓内，需向项目负责人索取；本仓不再指向不存在的路径，见 BUG-7）。
 
+
   本文件位于卫星仓自身。真源同源的 fist-mbt 主仓 plans/meta/ 由人 / 管家决定是否登记；
+
   本仓不代写主仓目录（该目录写权归人 / 管家，执行 agent 禁止改）。
+
+  '
