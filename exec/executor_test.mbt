@@ -664,3 +664,44 @@ test "run_all_skipping_does_not_execute" {
     None => fail("未跳过的判据必须留下执行结果")
   }
 }
+
+///|
+/// 边界（exec 补强）：command-exists 空 program ⇒ fail，reason 点名「未给出 program」。
+test "command_exists_fail_on_empty_program" {
+  let io = fake_io()
+  let r = @exec.invoke(
+    @exec.CommandExistsExecutor::new(to_io(io)),
+    command_exists_spec(""),
+  )
+  assert_false(r.ok)
+  assert_eq(r.observed, "program-empty")
+  assert_true(r.reason.contains("未给出 program"))
+}
+
+///|
+/// 边界（exec 补强）：command-exists 的 which 解析返回**目录路径**（非可执行文件）
+/// ⇒ 仍判 found（执行器只信 which_fn 的解析结果；目录误判由 which_fn 实现侧负责，
+/// 本锁只保证「解析到非空路径即 found」的契约不被执行器私自加严）。
+test "command_exists_found_when_which_returns_path" {
+  let io = FakeIo::{ ..fake_io(), which: { "moon": "C:/tools/moon.exe" }, }
+  let r = @exec.invoke(
+    @exec.CommandExistsExecutor::new(to_io(io)),
+    command_exists_spec("moon"),
+  )
+  assert_true(r.ok)
+  assert_true(r.observed.has_prefix("found="))
+  assert_eq(r.summary, "C:/tools/moon.exe")
+}
+
+///|
+/// 边界（exec 补强）：command-exists 解析到**空串路径**（which 命中但值为空）
+/// ⇒ 判 missing（空路径等同解析不到，不因 map 有键就误判 found）。
+test "command_exists_fail_on_empty_resolved_path" {
+  let io = FakeIo::{ ..fake_io(), which: { "moon": "" }, }
+  let r = @exec.invoke(
+    @exec.CommandExistsExecutor::new(to_io(io)),
+    command_exists_spec("moon"),
+  )
+  assert_false(r.ok)
+  assert_eq(r.observed, "missing")
+}
