@@ -54,6 +54,8 @@ pub fn to_json_with_chain(
       json_escape(v.reason) +
       "\",\"evidence_id\":\"" +
       json_escape(v.evidence_id) +
+      "\",\"waived_at\":\"" +
+      json_escape(v.waived_at) +
       "\"}",
     )
   }
@@ -81,7 +83,25 @@ pub fn to_json_with_chain(
   result.coverage.judged.to_string() +
   ",\"waived\":" +
   result.coverage.waived.to_string() +
+  ",\"kind_counts\":{" +
+  join(kind_count_pairs(result.coverage.kind_counts), ",") +
   "}}"
+}
+
+///|
+/// coverage.kind_counts 数组 → `"command":2,"file":1` 键值对串（只渲染非零项，
+/// 零计数不进 JSON——减少噪音；全零时渲染空对象 `{}`）。
+fn kind_count_pairs(kind_counts : Array[Int32]) -> Array[String] {
+  let pairs = []
+  let mut i : Int32 = 0
+  while i < kind_counts.length() {
+    let name = kind_name_at(i)
+    if kind_counts[i] > 0 && name != "" {
+      pairs.push("\"" + name + "\":" + kind_counts[i].to_string())
+    }
+    i = i + 1
+  }
+  pairs
 }
 
 ///|
@@ -323,6 +343,22 @@ fn kind_text(kind : @core.CriterionKind) -> String {
     @core.CriterionKind::FileContent => "file-content"
     @core.CriterionKind::CommandExists => "command-exists"
     @core.CriterionKind::JsonPath => "json-path"
+  }
+}
+
+///|
+/// coverage.kind_counts 的索引 → DSL 名（顺序同 core.kind_index：
+/// Command=0 / File=1 / Http=2 / Metric=3 / FileContent=4 / CommandExists=5 / JsonPath=6）。
+fn kind_name_at(i : Int32) -> String {
+  match i {
+    0 => "command"
+    1 => "file"
+    2 => "http"
+    3 => "metric"
+    4 => "file-content"
+    5 => "command-exists"
+    6 => "json-path"
+    _ => ""
   }
 }
 

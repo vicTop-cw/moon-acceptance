@@ -147,8 +147,11 @@ fn coverage_result() -> @core.RunResult {
 /// JSON 报告的 coverage 必须同时给出 total / judged / waived。
 test "json_coverage_includes_waived" {
   let text = @report.to_json(coverage_result())
+  // coverage 含 total/judged/waived 三键；kind_counts 只渲染非零项（全零时空对象）
   assert_true(
-    text.contains("\"coverage\":{\"total\":2,\"judged\":2,\"waived\":1}"),
+    text.contains(
+      "\"coverage\":{\"total\":2,\"judged\":2,\"waived\":1,\"kind_counts\":{}",
+    ),
   )
 }
 
@@ -588,4 +591,40 @@ test "omega_json_waived_carries_reason_for_fist_compat" {
   assert_true(text.contains("\"status\":\"waived\""))
   assert_true(text.contains("\"reason\":\"native 后端待支持\""))
   assert_true(text.contains("\"waived\":1"))
+}
+
+///|
+/// P2 字段渲染：kind_counts 非零项进 JSON coverage（command:2，零计数不渲染）。
+test "json_coverage_kind_counts_renders_nonzero" {
+  let result = @core.RunResult::{
+    contract_name: "kc",
+    verdicts: [],
+    summary: @core.Summary::{
+      passed: 0,
+      failed: 0,
+      skipped: 0,
+      waived: 0,
+      has_blocker: false,
+    },
+    coverage: @core.Coverage::{
+      total: 2,
+      judged: 2,
+      waived: 0,
+      kind_counts: [2, 0, 0, 0, 0, 0, 0],
+    },
+  }
+  let text = @report.to_json(result)
+  assert_true(text.contains("\"kind_counts\":{\"command\":2}"))
+  // 零计数不渲染（file 为 0 不出现）
+  assert_true(!text.contains("\"file\":"))
+}
+
+///|
+/// P2 字段渲染：waived_at 进 JSON verdicts（Waived 项携带，Pass 项空串）。
+test "json_verdicts_carry_waived_at" {
+  let text = @report.to_json(coverage_result())
+  // c2 是 Waived 且 waived_at=2027-01-01
+  assert_true(text.contains("\"waived_at\":\"2027-01-01\""))
+  // c1 是 Pass 且 waived_at 空串（字段存在但值为空）
+  assert_true(text.contains("\"waived_at\":\"\""))
 }
