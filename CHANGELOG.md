@@ -2,6 +2,26 @@
 
 本文件按版本记录。每条含**验证证据**与**遗留风险**。
 
+## v0.1.16 — 2026-12-22（监工巡检批：P0 质量加固 + P1 Omega 集成 + P2 判定内核硬化 + 发布）
+
+### 新增
+
+- **P0 质量加固**：core 判定内核补测 6 例至 18（skip>wavier 优先级 / waiver=false 穿透 / 空豁免理由默认文案 / 混合状态计数 / evidence_id 仅 Pass 非空 / 无结果 fail 理由）；BUG-40..44 修复逐条验证在位（--help 出路 / README 退出码 / Omega JSONL 追加 / Markdown 反斜杠 / strip_path_quotes）。
+- **P1 Omega 集成**：`to_omega_json` 兼容验证 2 例（单行 JSON 可作 SpecRecord.content / waived 必带 reason）；`omega-integration-mapping.md` 定稿 §3.2/§3.3——fist-mbt 侧字段对表实测结论（SpecRecord.content 自由文本，推荐路 A 零结构改动导入）+ omega_verify 读入方案。
+- **P2 判定内核硬化**：① Coverage 加 `kind_counts`（7 类判据覆盖矩阵，judge 按契约声明计数）；② verify_chain 补孤儿证据检测（证据存在但无判定引用 ⇒ 点名供人工复核，2 测试）；③ Verdict 加 `waived_at`（Waived 取契约 expires 派生，非时钟实现，2 测试）。
+
+### 验证证据
+
+- `moon test --target js` 177/177 全绿；`moon fmt --check` PASS；`moon check --deny-warn` PASS。
+- 变异对照 MUT-1（交换 skip/waiver 分支顺序）红 1 条验证新测试真在看。
+- native 后端 LNK1561 为 Windows 工具链环境性（vsql-mbt/FIST-Mbt 对照同红，非本仓代码）；CI（Ubuntu）native 臂不受影响。
+
+### 遗留风险
+
+- `check_meta_goals.py` 是 schema 复刻而非真源——FIST-Mbt 恢复 `_bughunt_patrol.py` 后应切换回借用模式（文件头已声明）。
+- P1 主仓侧 omega 语料导入路径留方案给 owner（不碰主仓已跟踪文件纪律）。
+- P3 发布版本 0.1.16（延续 CHANGELOG 序列；moon.mod 此前停 0.1.0 为历史遗留，本次对齐）。
+
 ## v0.1.15 — 2026-12-20（自主迭代第十六轮：语料追加分隔 + Markdown 反斜杠 + PATH 引号）
 
 ### 修复
