@@ -705,3 +705,57 @@ test "command_exists_fail_on_empty_resolved_path" {
   assert_false(r.ok)
   assert_eq(r.observed, "missing")
 }
+
+///|
+/// 边界（exec 补强）：http 空 url ⇒ fail，reason 点名「未给出 url」。
+test "http_fail_on_empty_url" {
+  let io = fake_io()
+  let r = @exec.invoke(
+    @exec.HttpExecutor::new(to_io(io)),
+    http_spec("", 200, ""),
+  )
+  assert_false(r.ok)
+  assert_eq(r.observed, "url-empty")
+  assert_true(r.reason.contains("未给出 url"))
+}
+
+///|
+/// 边界（exec 补强）：http 状态码非 200（如 503）⇒ fail，reason 点名状态码不符。
+test "http_fail_on_status_mismatch" {
+  let io = FakeIo::{
+    ..fake_io(),
+    http: @exec.HttpOutcome::{
+      reached: true,
+      status: 503,
+      body: "service unavailable",
+      message: "",
+    },
+  }
+  let r = @exec.invoke(
+    @exec.HttpExecutor::new(to_io(io)),
+    http_spec("http://127.0.0.1/health", 200, ""),
+  )
+  assert_false(r.ok)
+  assert_eq(r.observed, "status=503")
+  assert_true(r.reason.contains("状态码") && r.reason.contains("503"))
+}
+
+///|
+/// 边界（exec 补强）：http 空 body + 期望字段非空 ⇒ fail（body 不含期望字段）。
+test "http_fail_on_empty_body_with_expected_field" {
+  let io = FakeIo::{
+    ..fake_io(),
+    http: @exec.HttpOutcome::{
+      reached: true,
+      status: 200,
+      body: "",
+      message: "",
+    },
+  }
+  let r = @exec.invoke(
+    @exec.HttpExecutor::new(to_io(io)),
+    http_spec("http://127.0.0.1/health", 200, "\"status\":\"ok\""),
+  )
+  assert_false(r.ok)
+  assert_true(r.reason.contains("响应体不含期望字段"))
+}
