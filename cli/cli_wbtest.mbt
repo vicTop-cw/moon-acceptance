@@ -642,3 +642,54 @@ test "format_coverage_kind_counts_summary" {
   // 零计数不出现（http 为 0）
   assert_true(!text.contains("http×"))
 }
+
+///|
+/// P5-6 集成锁：render_chosen 三格式同源——同一 result 经 check 主流程的
+/// 格式分派（render_chosen）产出三格式，verdict 条目数一致（c1/c2 都在）。
+/// 这是 CLI check 主流程的格式分派点直接锁（report 层 render_all 的 CLI 侧等价）。
+test "render_chosen_three_formats_same_verdicts" {
+  let result = sample_result()
+  // JSON（默认）：c1/c2 + chain_problems 空
+  let json = render_chosen(result, "json", [])
+  assert_true(json.contains("\"c1\""))
+  assert_true(json.contains("\"c2\""))
+  assert_true(json.contains("\"chain_problems\":[]"))
+  // Markdown（md 别名）：表格行 c1/c2
+  let md = render_chosen(result, "md", [])
+  assert_true(md.contains("| c1 |"))
+  assert_true(md.contains("| c2 |"))
+  // JUnit（xml 别名）：testcase name c1/c2
+  let xml = render_chosen(result, "xml", [])
+  assert_true(xml.contains("name=\"c1\""))
+  assert_true(xml.contains("name=\"c2\""))
+}
+
+///|
+/// P5-6 集成锁：render_chosen 的 chain_problems 只进 JSON（机器侧断链明细）——
+/// markdown/junit 不带 chain_problems（人读/CI 格式纯净，断链走 stderr 人读报告）。
+test "render_chosen_chain_problems_json_only" {
+  let result = sample_result()
+  let problems = ["证据 c1 指向不存在的验收项：ghost"]
+  // JSON：chain_problems 带明细
+  let json = render_chosen(result, "json", problems)
+  assert_true(json.contains("ghost"))
+  // Markdown：不含 chain_problems 字段（人读格式纯净）
+  let md = render_chosen(result, "markdown", problems)
+  assert_true(!md.contains("chain_problems"))
+  assert_true(!md.contains("ghost"))
+  // JUnit：不含 chain_problems（CI XML 纯净）
+  let xml = render_chosen(result, "junit", problems)
+  assert_true(!xml.contains("chain_problems"))
+  assert_true(!xml.contains("ghost"))
+}
+
+///|
+/// P5-6 集成锁：render_chosen 未知格式回退 JSON（默认分支，与 parse_format
+/// 的 fail-closed 不同——render 是已校验格式的渲染，未知回退不报错）。
+test "render_chosen_unknown_format_falls_back_json" {
+  let result = sample_result()
+  let out = render_chosen(result, "toml", [])
+  // 未知格式走默认分支（JSON）
+  assert_true(out.contains("\"c1\""))
+  assert_true(out.contains("\"contract\":\"demo\""))
+}
