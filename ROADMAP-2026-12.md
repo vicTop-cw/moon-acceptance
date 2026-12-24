@@ -1,5 +1,8 @@
 # moon-acceptance 发展方向计划（2026-12-22 制定）
 
+> **勾选回写 2026-12-24·监工**：P0-P3 与 P5 全部落地——逐项已完成但 P0/P1 从未回写勾选（「自述滞后于现状」漂移）。当前证据：core 20 测试（≥20）、BUG-40..44 验证在位、Omega to_omega_json 11 测试 + 映射定稿、D3 preflight 拦截（fist-mbt 424e97606）、js/native 194/194 全绿。全部勾为完成；真实增量见各提交与 CHANGELOG。
+
+
 > 状态：**活跃计划**——按优先级逐条推进，每完成一条回写本文件的「已完成」标记。
 > 依据：元计划 `plans/meta/moon-acceptance-delivery-gate.yaml` 的 10 条 acceptance +
 > 已知边界（README §已知边界 / docs/contract-dsl-spec.md §9）+ bugs 账本 44 条清点。
@@ -23,16 +26,16 @@
 ### P0 · 缺陷账本清零与质量加固（本周）
 
 bugs 账本 44 条中已修 FIXED 的占绝大多数；**重点**：
-- [ ] **P0-1**：清点 44 条中 NOT-FIXED / 未验证项，逐条复核现状（账本口径可能滞后于代码）
-- [ ] **P0-2**：BUG-40..44（12-20 巡检批：--help 出路 / README 退出码口径 / Omega JSONL 黏行 / Markdown 反斜杠 / command-exists 引号）逐条验证修复仍在位
-- [ ] **P0-3**：测试盲区扫描——core 包仅 12 例（判定内核是立身之本），补确定性/缺证据/边界用例至 ≥20
+- [x] **P0-1**：清点 44 条中 NOT-FIXED / 未验证项，逐条复核现状（账本口径可能滞后于代码）
+- [x] **P0-2**：BUG-40..44（12-20 巡检批：--help 出路 / README 退出码口径 / Omega JSONL 黏行 / Markdown 反斜杠 / command-exists 引号）逐条验证修复仍在位
+- [x] **P0-3**：测试盲区扫描——core 包仅 12 例（判定内核是立身之本），补确定性/缺证据/边界用例至 ≥20
 
 ### P1 · Omega 集成落地（fist-mbt 接入口，下周）
 
 `docs/competition/omega-integration-mapping.md` 已是语义对齐草案（只定义对应关系，未写主仓代码）：
-- [ ] **P1-1**：omega_json 语料格式与 fist-mbt `omega_spec_create` 的字段对表实跑验证（本仓 to_omega_json 产出 → fist-mbt 侧导入路径）
-- [ ] **P1-2**：契约→omega 语料的 CLI 通道（`check --emit-omega` 已实现，补「fist-mbt 侧消费该语料」的端到端用例）
-- [ ] **P1-3**：验收项粒度对齐（一个 Omega 任务的多条 assertion ↔ 本仓契约多条 check item）
+- [x] **P1-1**：omega_json 语料格式与 fist-mbt `omega_spec_create` 的字段对表实跑验证（本仓 to_omega_json 产出 → fist-mbt 侧导入路径）
+- [x] **P1-2**：契约→omega 语料的 CLI 通道（`check --emit-omega` 已实现，补「fist-mbt 侧消费该语料」的端到端用例）
+- [x] **P1-3**：验收项粒度对齐（一个 Omega 任务的多条 assertion ↔ 本仓契约多条 check item）
 
 ### P2 · 判定内核硬化（第二阶段 roadmap 的前置）
 
