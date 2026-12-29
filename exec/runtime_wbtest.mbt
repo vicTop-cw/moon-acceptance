@@ -79,6 +79,15 @@ test "first_number_stops_at_second_dot" {
 }
 
 ///|
+/// 回归锁：文首孤立的 `-` / `+` / `.`（非数值片段）不得吞掉后面的真数值。
+test "first_number_skips_lone_symbols_before_number" {
+  assert_eq(first_number("build - ok\nscore: 42"), Some(42.0))
+  assert_eq(first_number("a + b = 7"), Some(7.0))
+  assert_eq(first_number("x.y 9"), Some(9.0))
+  assert_eq(first_number("- 3.5"), Some(3.5))
+}
+
+///|
 /// **负路径**：没有数值字面量时返回 None（不臆造 0）。
 test "first_number_returns_none_without_number" {
   assert_eq(first_number("no digits here"), None)

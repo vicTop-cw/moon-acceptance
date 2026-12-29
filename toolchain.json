@@ -1,8 +1,9 @@
 {
   "name": "moon-acceptance",
   "version": "0.1.0",
-  "moon": "0.1.20261207",
+  "moon": "0.1.20261218",
   "moon_min": "0.1.20261207",
+  "moonc": "v1.0.0-rc3+59b6157b9",
   "targets": ["js", "native"],
   "preferred_target": "js",
   "node_min": "24",

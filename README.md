@@ -32,6 +32,20 @@ moon run cli --target js -- explain examples/library-self-check.yaml has-readme
 > 退出码遵循 `docs/contract-dsl-spec.md` §8
 > （0 通过 / 1 有 blocker 失败 / 2 验收项 id 不存在 / 3 契约或参数非法 / 4 证据链断裂）。
 
+## 示例
+
+`examples/` 下 5 份契约均可单命令跑通（以下为 2026-12-29 当次实跑读数）：
+
+| 示例 | 命令 | 当次读数 |
+| --- | --- | --- |
+| `library-self-check.yaml` | `moon run cli --target js -- check examples/library-self-check.yaml --format markdown` | 5 pass / 0 fail，exit 0 |
+| `extended-checks.yaml` | `moon run cli --target js -- check examples/extended-checks.yaml --format json` | 3 pass / 0 fail，exit 0 |
+| `failing-gate.yaml` | `moon run cli --target js -- check examples/failing-gate.yaml --format json` | 1 fail（blocker），exit 1（预期失败演示） |
+| `skip-partial.yaml` | `moon run cli --target js -- check examples/skip-partial.yaml --format json` | 1 pass / 1 skip，exit 0 |
+| `waiver-allow.yaml` | `moon run cli --target js -- check examples/waiver-allow.yaml --format json` | pass + waiver，exit 0 |
+
+示例内容不含真实凭据；`examples/metrics/` 为示例输入夹具。
+
 ## 能力全景
 
 | 能力 | 状态 | 说明 |
@@ -50,7 +64,7 @@ moon run cli --target js -- explain examples/library-self-check.yaml has-readme
 
 | 项 | 要求 |
 | --- | --- |
-| MoonBit 工具链 | `moon 0.1.20261207` 或更新（见 `toolchain.json`） |
+| MoonBit 工具链 | `moon 0.1.20261218`（moonc rc3，见 `toolchain.json`）或更新 |
 | 后端 | `js` 与 `native` 双后端均需通过 |
 | 依赖 | 仅适配层用 `moonbitlang/x`、`moonbit-community/yaml`；**core 包零第三方依赖** |
 
@@ -88,7 +102,7 @@ JUnit 丢弃 XML 非法控制字符、证据 id 绑定校验、契约 `skip` 全
 字面反斜杠、`|` 仍是列分隔符，该行多切一列、证据列被挤空）；
 **PATH 成对双引号先剥**（Windows 允许 `"C:\Program Files\tool"`，不去引号时候选里的
 引号成了文件名一部分，装在带空格目录里的命令被 `command-exists` 判成「不存在」）。
-判定内核与执行器在 `js` 与 `native` 双后端下测试全绿（165/165，取数口径：`moon test` 汇总行）。
+判定内核与执行器在 `js` 与 `native` 双后端下测试全绿（2026-12-29 当次实跑 201/201，取数口径：`moon test` 汇总行）。
 
 未完成：`moon publish`；native 的 `command` / `http` 判据仍未接线（显式 fail-closed）；
 `command-exists` 不校验可执行位（Windows 无该概念，跨平台口径无法统一）。

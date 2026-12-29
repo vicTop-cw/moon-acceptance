@@ -744,3 +744,34 @@
 
 
 
+
+## BUG-45 [2026-12-29] metric 取值在文首孤立符号后中止扫描，假红「未找到数值」
+
+- **现象**：metric 来源文件写 build - ok 换行 score: 42 时，check 判
+  fail（observed=no-number，reason「指标来源中未找到数值」），文件里明明有 42。
+- **原因**：first_number 扫描到非数值字符即 break 并只保留已收集片段——
+  被文首孤立的 - / + / . 提前置 started=true 后立即断在后续非数字字符上，
+  收缩解析失败直接返回 None，后续真正的数字再也没被扫到，与注释/规格
+  「允许前后空白与其他字符」相反。
+- **处置**：exec/executor.mbt 的 first_number 改为按候选片段逐段扫描：
+  一段收缩解析失败（只有孤立符号）就跳过继续扫下一段，不吞掉后面的数值。
+- **验证**：exec/runtime_wbtest.mbt 新增 first_number_skips_lone_symbols_before_number
+  回归锁；修复后 CLI 端到端同一契约由 fail 转 pass（evidence_id=m@score=42）；
+  js/native 全量测试 201/201，--deny-warn 与 moon fmt --check 全绿。
+
+### FIXED
+
+修复于 2026-12-29（T0r6 触发式巡检）。锁：exec/runtime_wbtest.mbt 的 first_number_skips_lone_symbols_before_number。
+
+## BUG-46 [2026-12-29] BUG-45 账本条目混入控制字符（U+0008/U+000C）致词首字母丢失
+
+- **现象**：BUG-45 条目里 `build` / `first_number` / `break` 等词首字母被吞
+  （写成 `uild` / `irst_number` / `reak`），条目可读性受损。
+- **原因**：写入 BUG-45 时把 `\b` / `\f` 当转义序列解释，落盘为退格/换页控制字符。
+- **处置**：清除 `memory/bugs.md` 中的 U+0008 / U+000C 控制字符并恢复受损词句；
+  复查全文件控制字符仅余 \n / \r。
+- **验证**：纯文档修复（不需锁）；脚本扫全文件控制字符集为空。
+
+### FIXED
+
+修复于 2026-12-29（T0r7 巡检）。纯文档修复（不需锁）。

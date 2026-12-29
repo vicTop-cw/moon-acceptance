@@ -308,37 +308,62 @@ const METRIC_TOL : Double = 1.0e-9
 /// - `1e5` 取到 `100000`（旧实现遇到 `e` 就断，静默取成 `1`）；
 /// - `abc-5` 仍取 `-5`；纯符号串（`+` / `-` / `.`）返回 `None`。
 fn first_number(text : String) -> Double? {
-  let chars = []
-  let mut started = false
+  let all : Array[Char] = []
   for ch in text {
-    let is_digit = ch >= '0' && ch <= '9'
-    let maybe_number = is_digit ||
-      ch == '.' ||
-      ch == '-' ||
-      ch == '+' ||
-      // `e`/`E` 只在数值已开始后才算（否则 "version" 的首字母 e 会把扫描带偏，
-      // 整段一个数都抽不出来）。
-      (started && (ch == 'e' || ch == 'E'))
-    if maybe_number {
-      chars.push(ch)
-      started = true
-    } else if started {
+    all.push(ch)
+  }
+  let total = all.length()
+  let mut i = 0
+  while i < total {
+    // 跳过空白与其他字符，找到候选数值片的起点。
+    let mut start = i
+    while start < total &&
+          !(all[start] >= '0' && all[start] <= '9') &&
+          all[start] != '.' &&
+          all[start] != '-' &&
+          all[start] != '+' {
+      start = start + 1
+    }
+    if start >= total {
       break
     }
-  }
-  let mut n = chars.length()
-  while n > 0 {
-    let mut cand = ""
-    let mut i = 0
-    while i < n {
-      cand = cand + chars[i].to_string()
-      i = i + 1
+    // 收集候选片：数字 / `.` / 正负号 / `e` / `E`。
+    // 旧实现遇非数值字符即 `break` 并把已收集片段判死返回 None——
+    // 文首一个孤立的 `-` / `+` / `.`（如 `build - ok\nscore: 42`）就让后续
+    // 真正的数字再也扫描不到，与「允许前后空白与其他字符」的约定相反。
+    // 这里每段候选片各自收缩解析，解析不出（只有孤立符号）就跳过该片继续扫。
+    let chars : Array[Char] = []
+    let mut j = start
+    while j < total {
+      let ch = all[j]
+      let maybe_number = (ch >= '0' && ch <= '9') ||
+        ch == '.' ||
+        ch == '-' ||
+        ch == '+' ||
+        ch == 'e' ||
+        ch == 'E'
+      if maybe_number {
+        chars.push(ch)
+        j = j + 1
+      } else {
+        break
+      }
     }
-    let parsed = Some(@string.parse_double(cand)) catch { _ => None }
-    match parsed {
-      Some(d) => return Some(d)
-      None => n = n - 1
+    let mut n = chars.length()
+    while n > 0 {
+      let mut cand = ""
+      let mut k = 0
+      while k < n {
+        cand = cand + chars[k].to_string()
+        k = k + 1
+      }
+      let parsed = Some(@string.parse_double(cand)) catch { _ => None }
+      match parsed {
+        Some(d) => return Some(d)
+        None => n = n - 1
+      }
     }
+    i = j
   }
   None
 }
